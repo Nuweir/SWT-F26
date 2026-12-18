@@ -1,0 +1,21 @@
+flowchart TD
+    Start(["validateTransactionMetrics(amount, balance, status, creditScore)"])
+    D1{"status.equals('Closed')?"}
+    D2{"amount <= 0?"}
+    D3{"status.equals('Suspended') && amount > 100.0?"}
+    D4{"creditScore < 600 && amount > 500.0?"}
+    RFalse1(["return false"])
+    RFalse2(["return false"])
+    RFalse3(["return false"])
+    RFalse4(["return false"])
+    RTrue(["return true"])
+
+    Start --> D1
+    D1 -->|True| RFalse1
+    D1 -->|False| D2
+    D2 -->|True| RFalse2
+    D2 -->|False| D3
+    D3 -->|True| RFalse3
+    D3 -->|False| D4
+    D4 -->|True| RFalse4
+    D4 -->|False| RTrue

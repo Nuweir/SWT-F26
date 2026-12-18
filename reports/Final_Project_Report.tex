@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% Syntax highlighting (matching Lab 1-3 template)
+\definecolor{javakeyword}{RGB}{0, 51, 179}
+\definecolor{javacomment}{RGB}{106, 115, 125}
+\definecolor{javastring}{RGB}{163, 21, 21}
+\definecolor{javanumber}{RGB}{9, 134, 88}
+\definecolor{linenumber}{RGB}{150, 150, 150}
+\definecolor{codeframe}{RGB}{200, 200, 200}
+
+\lstdefinestyle{javastyle}{
+    language=Java,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{javakeyword}\bfseries,
+    commentstyle=\color{javacomment}\itshape,
+    stringstyle=\color{javastring},
+    numbers=left,
+    numbersep=8pt,
+    numberstyle=\tiny\color{linenumber},
+    frame=single,
+    rulecolor=\color{codeframe},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    xleftmargin=15pt,
+    framexleftmargin=15pt,
+    morekeywords={@Test, @BeforeEach, @ParameterizedTest, @DisplayName}
+}
+\lstset{style=javastyle}
+
+\begin{document}
+
+% --- Cover Page ---
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\Large \textbf{Ain Shams University -- Faculty of Engineering}}\\[0.4cm]
+    {\large CSE341 / CSE338 / CSE225: Software Testing, Validation and Verification}\\[0.2cm]
+    {\normalsize Fall 2026 -- Instructor: Dr. Islam El-Maddah}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.5cm]
+    {\Huge \textbf{Term Project Report}}\\[0.3cm]
+    {\Large Designing and Executing Tests for a Banking System}\\[0.5cm]
+    \rule{\linewidth}{0.5mm}\\[2cm]
+
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Team Member} & \textbf{ID} & \textbf{Assigned Ownership} \\
+        \midrule
+        Ahmed Hesham Ezzat Awwad Moustafa & 24P0029 & Black-Box \& White-Box Testing (JaCoCo) \\
+        Yahia Sameh Zakaria Abubakr Elsayed & 23P0311 & Mutation Testing \& Defect Audit \\
+        Amir Atef Abdallah Ibrahim Gerges Nour & 24P0310 & State-Based Testing \& Lifecycle Matrix \\
+        Faris Mohamed Fares Ahmed Ghonim Elmahy & 24P0233 & Web GUI Implementation \& Selenium UI Testing \\
+        Mohamed Ashraf Hatem Eltaie Abdelrahman & 24P0024 & TDD (Credit Score Check), Integration \& Report Lead \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\large \today}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_blackbox_whitebox}
+\input{sections/03_mutation_testing}
+\input{sections/04_state_based_testing}
+\input{sections/05_ui_testing}
+\input{sections/06_tdd_integration}
+\input{sections/07_conclusion_contributions}
+
+\end{document}

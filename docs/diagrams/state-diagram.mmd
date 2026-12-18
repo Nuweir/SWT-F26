@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Unverified : Register [Valid onboarding data]
+    Unverified --> Verified : Verify / AdminVerify [KYC approved]
+    Unverified --> Closed : AdminReject [Invalid docs / timeout]
+    Verified --> Suspended : Violation [Suspicious activity / fraud]
+    Verified --> Closed : AdminAction / AdminClose [Compliance / client request]
+    Suspended --> Verified : Appeal [Appeal approved & fee paid]
+    Suspended --> Closed : AdminAction / AdminClose [Permanent ban]
+    Closed --> [*] : Terminal State
