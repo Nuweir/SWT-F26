@@ -1,2 +1,220 @@
 \section{State-Based Testing}
-\textit{TODO.}
+
+The state-based suite tests account lifecycle transitions in \texttt{Account.updateStatus(String)} and checks whether \texttt{deposit}, \texttt{withdraw}, \texttt{transfer}, and \texttt{getBalance} follow the access rules for each state. The production classes stay unchanged. Where the code disagrees with the specification, the test asserts what the code currently does and notes the defect ID so the build stays green and JaCoCo still covers those branches.
+
+\subsection{Account Lifecycle State Model}
+
+An account starts in \textit{Unverified} and moves through \textit{Verified}, \textit{Suspended}, and the terminal \textit{Closed} state (Figure~\ref{fig:account-state-diagram}). The matching draw.io file, \texttt{state-lifecycle-access.drawio}, sits in \texttt{docs/diagrams/}.
+
+\begin{figure}[htbp]
+    \centering
+    \definecolor{ink}{HTML}{18181B}
+    \definecolor{muted}{HTML}{52525B}
+    \definecolor{accent}{HTML}{991B1B}
+    \definecolor{accentbg}{HTML}{FDF6F6}
+    \definecolor{statefill}{HTML}{FAFAFA}
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\footnotesize,
+        node distance=2.1cm and 3.4cm,
+        every state/.style={
+            rectangle,
+            rounded corners=4pt,
+            minimum width=2.7cm,
+            minimum height=1.1cm,
+            draw=ink,
+            line width=0.8pt,
+            fill=white,
+            align=center,
+            text=ink
+        },
+        closedstate/.style={
+            state,
+            double,
+            double distance=1.6pt,
+            draw=accent,
+            fill=accentbg,
+            text=accent
+        },
+        valid/.style={->, draw=ink, line width=0.75pt},
+        illegal/.style={->, dashed, draw=accent, line width=0.7pt},
+        lbl/.style={font=\scriptsize, text=ink, align=center, fill=white, inner sep=1.5pt},
+        ilbl/.style={font=\scriptsize, text=accent, align=center, fill=white, inner sep=1.5pt}
+    ]
+        \node[state] (unverified) {\textbf{Unverified}\\{\scriptsize\color{muted}Pending KYC}};
+        \node[state, below=2.0cm of unverified] (verified) {\textbf{Verified}\\{\scriptsize\color{muted}Active}};
+        \node[state, fill=statefill, right=3.5cm of verified] (suspended) {\textbf{Suspended}\\{\scriptsize\color{muted}View-Only (Spec)}};
+        \node[closedstate, below=2.3cm of $(verified.south)!0.5!(suspended.south)$] (closed) {\textbf{Closed}\\{\scriptsize Terminal}};
+
+        % Initial pseudostate
+        \node[circle, fill=ink, inner sep=2.6pt, left=2.3cm of unverified] (init) {};
+        \draw[valid] (init) -- node[lbl, midway, above=4pt] {ST-01: Register\\[-1pt]\textcolor{muted}{[valid data]}} (unverified);
+
+        % Final pseudostate
+        \node[circle, draw=accent, line width=0.75pt, inner sep=4pt, below=0.85cm of closed] (finalouter) {};
+        \node[circle, fill=accent, inner sep=2.2pt] at (finalouter) {};
+        \draw[->, draw=accent, line width=0.75pt] (closed) -- (finalouter);
+
+        % Valid transitions
+        \draw[valid] (unverified) -- node[lbl, midway] {ST-02: Verify / AdminVerify*\\[-1pt]\textcolor{muted}{[KYC approved]}} (verified);
+
+        \draw[valid] (unverified.west) -- ++(-1.65,0) |- node[lbl, pos=0.27] {ST-03: AdminAction /\\[-1pt]AdminReject*\\[-1pt]\textcolor{muted}{[invalid docs]}} (closed.west);
+
+        \draw[valid] ([yshift=7pt]verified.east) -- node[lbl, above=2.5pt] {ST-04: Violation\\[-1pt]\textcolor{muted}{[fraud / breach]}} ([yshift=7pt]suspended.west);
+
+        \draw[valid] ([yshift=-7pt]suspended.west) -- node[lbl, below=2.5pt] {ST-06: Appeal\\[-1pt]\textcolor{muted}{[approved \& fee]}} ([yshift=-7pt]verified.east);
+
+        \draw[valid] (verified.south) -- ++(0,-1.0) -| node[lbl, pos=0.20] {ST-05: AdminAction /\\[-1pt]AdminClose* \textcolor{muted}{[request]}} ([xshift=-22pt]closed.north);
+
+        \draw[valid] (suspended.south) -- ++(0,-1.0) -| node[lbl, pos=0.20] {ST-07: AdminAction /\\[-1pt]AdminClose* \textcolor{muted}{[ban]}} ([xshift=22pt]closed.north);
+
+        % Illegal self-loops
+        \draw[illegal] ([yshift=8pt]unverified.east) -- ++(0.95,0) -- ++(0,-0.58) node[ilbl, midway, right=3pt] {ST-10: Violation\\[-1pt](ignored)} -- ([yshift=-8pt]unverified.east);
+
+        \draw[illegal] ([yshift=8pt]closed.east) -- ++(0.95,0) -- ++(0,-0.58) node[ilbl, midway, right=3pt] {ST-08/09: Appeal, Verify\\[-1pt]AdminAction (DEF-03)} -- ([yshift=-8pt]closed.east);
+    \end{tikzpicture}
+    \caption{Account lifecycle state diagram. Solid edges represent valid transitions; dashed edges indicate illegal or unguarded self-loops. Triggers marked with \texttt{*} are specified in the project guidelines but ignored by \texttt{Account.updateStatus()} (DEF-02).}
+    \label{fig:account-state-diagram}
+\end{figure}
+
+\subsection{State Transition Matrix}
+
+\texttt{StateTransitionTest} covers the core cases (\texttt{ST-01}--\texttt{ST-10}), cross-state illegal triggers, unknown and empty strings, the guideline \texttt{Admin*} trigger names, \texttt{null} input, and direct mutation through \texttt{setStatus()} (Table~\ref{tab:state-transition-matrix}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Account state transition matrix (specification vs.\ actual implementation).}
+    \label{tab:state-transition-matrix}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l l l l l X@{}}
+        \toprule
+        \textbf{ID} & \textbf{Current State} & \textbf{Trigger} & \textbf{Spec Target} & \textbf{Actual} & \textbf{Result / Defect Note} \\
+        \midrule
+        ST-01   & Initial      & \texttt{Register}    & \textit{Unverified} & \textit{Unverified} & Pass (constructor) \\
+        ST-02   & \textit{Unverified} & \texttt{Verify}      & \textit{Verified}   & \textit{Verified}   & Pass \\
+        ST-02g  & \textit{Unverified} & \texttt{AdminVerify} & \textit{Verified}   & \textit{Unverified} & DEF-02 (trigger omitted) \\
+        ST-03   & \textit{Unverified} & \texttt{AdminAction} & \textit{Closed}     & \textit{Closed}     & Pass \\
+        ST-03g  & \textit{Unverified} & \texttt{AdminReject} & \textit{Closed}     & \textit{Unverified} & DEF-02 (trigger omitted) \\
+        ST-04   & \textit{Verified}   & \texttt{Violation}   & \textit{Suspended}  & \textit{Suspended}  & Pass \\
+        ST-05   & \textit{Verified}   & \texttt{AdminAction} & \textit{Closed}     & \textit{Closed}     & Pass \\
+        ST-05g  & \textit{Verified}   & \texttt{AdminClose}  & \textit{Closed}     & \textit{Verified}   & DEF-02 (trigger omitted) \\
+        ST-06   & \textit{Suspended}  & \texttt{Appeal}      & \textit{Verified}   & \textit{Verified}   & Pass \\
+        ST-07   & \textit{Suspended}  & \texttt{AdminAction} & \textit{Closed}     & \textit{Closed}     & Pass \\
+        ST-07g  & \textit{Suspended}  & \texttt{AdminClose}  & \textit{Closed}     & \textit{Suspended}  & DEF-02 (trigger omitted) \\
+        ST-08   & \textit{Closed}     & \texttt{Appeal}      & \textit{Closed}     & \textit{Closed}     & Illegal (blocked) \\
+        ST-09   & \textit{Closed}     & \texttt{Verify}      & \textit{Closed}     & \textit{Closed}     & Illegal (blocked) \\
+        ST-10   & \textit{Unverified} & \texttt{Violation}   & \textit{Unverified} & \textit{Unverified} & Illegal (blocked) \\
+        ILL-01--06 & Various     & Cross-state illegal  & Unchanged           & Unchanged           & Illegal (all 6 blocked) \\
+        ILL-07--08 & \textit{Verified} & Unknown / \texttt{""} & \textit{Verified} & \textit{Verified} & No-op (pass) \\
+        EDG-01  & \textit{Closed}     & \texttt{AdminAction} & \textit{Closed} (guarded) & \textit{Closed} & DEF-03 (no guard) \\
+        EDG-02  & \textit{Verified}   & \texttt{null}        & Safe reject         & \texttt{NPE}        & Unguarded \texttt{switch} \\
+        EDG-03  & \textit{Closed}     & \texttt{setStatus()} & Blocked             & \textit{Verified}   & Bypasses guards \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{State-Dependent Feature Access}
+
+\texttt{StateAccessControlTest} checks each operation across all four account states against the specification (Table~\ref{tab:feature-access}). For transfer targets, \texttt{Closed} accounts are rejected, while \textit{Suspended} and \textit{Unverified} accounts still accept incoming transfers. Calls through \texttt{ClientController} (\texttt{handleDeposit}, \texttt{handleWithdrawal}, and \texttt{handleTransfer}) match the underlying \texttt{Account} results for \textit{Verified}, \textit{Suspended}, and \textit{Closed} accounts.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Feature access matrix comparing specification and actual behavior.}
+    \label{tab:feature-access}
+    \footnotesize
+    \begin{tabular}{@{}l c c c c l@{}}
+        \toprule
+        \textbf{State} & \texttt{deposit()} & \texttt{withdraw()} & \texttt{transfer()} & \texttt{getBalance()} & \textbf{Defect Ref} \\
+        \midrule
+        \textit{Unverified} & No / \textbf{Yes} & No / \textbf{Yes} & No / \textbf{Yes} & Yes / Yes & DEF-01 (High) \\
+        \textit{Verified}   & Yes / Yes         & Yes / Yes         & Yes / Yes         & Yes / Yes & Match \\
+        \textit{Suspended}  & No / \textbf{Yes} & No / No           & No / No           & Yes / Yes & DEF-05 (Medium) \\
+        \textit{Closed}     & No / No           & No / No           & No / No           & Yes / Yes & Match \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Transition Coverage (0-Switch \& 1-Switch)}
+
+\texttt{Account.updateStatus()} implements six valid transitions, and the test suite hits all 6/6 (100\% 0-switch coverage):
+\begin{itemize}
+    \item $T_1$: \textit{Unverified} $\xrightarrow{\text{Verify}}$ \textit{Verified}, \quad $T_2$: \textit{Unverified} $\xrightarrow{\text{AdminAction}}$ \textit{Closed},
+    \item $T_3$: \textit{Verified} $\xrightarrow{\text{Violation}}$ \textit{Suspended}, \quad $T_4$: \textit{Verified} $\xrightarrow{\text{AdminAction}}$ \textit{Closed},
+    \item $T_5$: \textit{Suspended} $\xrightarrow{\text{Appeal}}$ \textit{Verified}, \quad $T_6$: \textit{Suspended} $\xrightarrow{\text{AdminAction}}$ \textit{Closed}.
+\end{itemize}
+For length-2 pairs (1-switch), \texttt{fullAccountLifecycleSequence} chains $(T_1, T_3)$, $(T_3, T_5)$, and $(T_5, T_4)$, which covers 3/6 (50\%) valid pairs, then tries illegal \texttt{Appeal} and \texttt{Verify} calls on the \textit{Closed} account (\texttt{ST-08}, \texttt{ST-09}). Pairs $(T_1, T_4)$, $(T_3, T_6)$, and $(T_5, T_3)$ are not chained in a single test yet.
+
+\subsection{Representative JUnit Test Excerpt}
+
+From \texttt{StateTransitionTest.java}, Listing~\ref{lst:state-transition-excerpt} gives the parameterized valid-transition test and the multi-step lifecycle test.
+
+\begin{lstlisting}[caption={Representative valid-transition and lifecycle sequence tests.},label={lst:state-transition-excerpt}]
+// -------------------------------------------------------------------------
+// Valid Transitions (ST-02 to ST-07)
+// -------------------------------------------------------------------------
+
+@ParameterizedTest(name = "{0}: {1} --({2})--> {3}")
+@CsvSource({
+        "ST-02, Unverified, Verify,      Verified",
+        "ST-03, Unverified, AdminAction, Closed",
+        "ST-04, Verified,   Violation,   Suspended",
+        "ST-05, Verified,   AdminAction, Closed",
+        "ST-06, Suspended,  Appeal,      Verified",
+        "ST-07, Suspended,  AdminAction, Closed"
+})
+void validTransitionUpdatesStatus(String caseId, String initial,
+                                  String trigger, String expected) {
+    Account account = new Account("ACC-2002", 500.0, initial);
+    account.updateStatus(trigger);
+    assertEquals(expected, account.getStatus(), caseId + " failed");
+}
+
+// -------------------------------------------------------------------------
+// Full Lifecycle Sequence
+// -------------------------------------------------------------------------
+
+@Test
+void fullAccountLifecycleSequence() {
+    Account account = new Account("ACC-2008", 1000.0, "Unverified");
+    account.updateStatus("Verify");
+    assertEquals("Verified", account.getStatus());
+    account.updateStatus("Violation");
+    assertEquals("Suspended", account.getStatus());
+    account.updateStatus("Appeal");
+    assertEquals("Verified", account.getStatus());
+    account.updateStatus("AdminAction");
+    assertEquals("Closed", account.getStatus());
+    account.updateStatus("Appeal");
+    assertEquals("Closed", account.getStatus());
+}
+\end{lstlisting}
+
+\subsection{Observed Defects \& Execution Summary}
+
+Running the suite turned up four defects in the register plus three design gaps:
+\begin{itemize}
+    \item DEF-01 (High): \texttt{deposit()}, \texttt{withdraw()}, and \texttt{transfer()} never check for \textit{Unverified}, so unverified accounts can still run transactions.
+    \item DEF-02 (Medium): \texttt{updateStatus()} handles \texttt{Verify} and \texttt{AdminAction}, but drops \texttt{AdminVerify}, \texttt{AdminReject}, and \texttt{AdminClose}.
+    \item DEF-03 (Low): The \texttt{AdminAction} case sets \textit{Closed} unconditionally without checking whether the account is already closed.
+    \item DEF-05 (Medium): \texttt{deposit()} does not reject \textit{Suspended} accounts even though the spec limits them to view-only access.
+    \item Other gaps: \texttt{transfer()} lets funds reach \textit{Suspended} or \textit{Unverified} targets, \texttt{updateStatus(null)} throws an NPE, and public \texttt{setStatus()} skips transition guards.
+\end{itemize}
+
+Running \verb|.\mvnw.cmd clean test| passed all 42/42 tests with no failures or errors: 29 in \texttt{StateTransitionTest}, 12 in \texttt{StateAccessControlTest}, and 1 in \texttt{BankingSmokeTest}. Table~\ref{tab:state-jacoco} gives the JaCoCo coverage for the classes hit by these tests.
+
+\begin{table}[htbp]
+    \centering
+    \caption{JaCoCo coverage from the state-based and smoke test suites.}
+    \label{tab:state-jacoco}
+    \footnotesize
+    \begin{tabular}{@{}l c c c c@{}}
+        \toprule
+        \textbf{Class} & \textbf{Instructions} & \textbf{Branches} & \textbf{Lines} & \textbf{Methods} \\
+        \midrule
+        \texttt{banking.Account}          & 159 / 163 (97.5\%) & 30 / 37 (81.1\%) & 34 / 36 (94.4\%) & 9 / 9 (100.0\%) \\
+        \texttt{banking.AccountService}   & 53 / 59 (89.8\%)   & 5 / 8 (62.5\%)   & 14 / 15 (93.3\%) & 5 / 5 (100.0\%) \\
+        \texttt{banking.ClientController} & 62 / 64 (96.9\%)   & 8 / 10 (80.0\%)  & 19 / 20 (95.0\%) & 4 / 4 (100.0\%) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
