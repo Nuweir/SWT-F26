@@ -1,6 +1,162 @@
 \section{Mutation Testing \& Defect Register}
+
+Mutation testing evaluates the fault-detection effectiveness of our JUnit test suite for \texttt{deposit()} and \texttt{withdraw()} in \texttt{Account} by injecting deliberate, single-statement faults (mutants) into the target logic and measuring whether the test suite detects them. Alongside mutation analysis, a full code-versus-specification defect audit was conducted across all four production classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}). All production files remain unmodified; every defect in the register is backed by a reproducible JUnit 5 verification test in \texttt{DefectAuditTest}.
+
 \subsection{Original Test Suite}
-\textit{TODO.}
+
+The JUnit 5 test suite in \texttt{AccountMutationTest.java} covers every scenario required for \texttt{deposit()} and \texttt{withdraw()}, verifying both the boolean return value and the post-operation balance after every call. Cases \texttt{MT-01}--\texttt{MT-09} form the baseline suite matching the project specification. After initial mutation execution exposed two non-equivalent surviving mutants targeting zero and negative withdrawals (\texttt{M8} and \texttt{M9}), cases \texttt{MT-10} and \texttt{MT-11} were added to strengthen the suite (Table~\ref{tab:mutation-test-suite}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{JUnit mutation test suite for \texttt{Account.deposit()} and \texttt{Account.withdraw()}.}
+    \label{tab:mutation-test-suite}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l l l l l l X c@{}}
+        \toprule
+        \textbf{ID} & \textbf{Phase} & \textbf{Method} & \textbf{Precondition} & \textbf{Input} & \textbf{Expected} & \textbf{Actual} & \textbf{Status} \\
+        \midrule
+        MT-01 & Baseline & \texttt{deposit}  & Verified, bal=100.0  & \texttt{50.0}  & \texttt{true}, bal=150.0  & \texttt{true}, bal=150.0  & Pass \\
+        MT-02 & Baseline & \texttt{withdraw} & Verified, bal=100.0  & \texttt{40.0}  & \texttt{true}, bal=60.0   & \texttt{true}, bal=60.0   & Pass \\
+        MT-03 & Baseline & \texttt{deposit}  & Verified, bal=100.0  & \texttt{0.0}   & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-04 & Baseline & \texttt{deposit}  & Verified, bal=100.0  & \texttt{-50.0} & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-05 & Baseline & \texttt{withdraw} & Verified, bal=100.0  & \texttt{150.0} & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-06 & Baseline & \texttt{withdraw} & Suspended, bal=100.0 & \texttt{50.0}  & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-07 & Baseline & \texttt{deposit}  & Closed, bal=100.0    & \texttt{50.0}  & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-08 & Baseline & \texttt{withdraw} & Closed, bal=100.0    & \texttt{50.0}  & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-09 & Baseline & \texttt{withdraw} & Verified, bal=100.0  & \texttt{100.0} & \texttt{true}, bal=0.0    & \texttt{true}, bal=0.0    & Pass \\
+        \midrule
+        MT-10 & Strength. & \texttt{withdraw} & Verified, bal=100.0 & \texttt{0.0}   & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        MT-11 & Strength. & \texttt{withdraw} & Verified, bal=100.0 & \texttt{-25.0} & \texttt{false}, bal=100.0 & \texttt{false}, bal=100.0 & Pass \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Listing~\ref{lst:mutation-test-excerpt} shows representative JUnit 5 cases from \texttt{AccountMutationTest.java}, including boundary checks (\texttt{MT-03}, \texttt{MT-09}) and the strengthened withdrawal guard check (\texttt{MT-10}). On the target methods, JaCoCo reports \textbf{100.0\% instruction, branch, line, and complexity coverage} for both \texttt{Account.deposit()} (19/19 instructions, 4/4 branches, 4/4 lines) and \texttt{Account.withdraw()} (31/31 instructions, 8/8 branches, 6/6 lines).
+
+\begin{lstlisting}[float=htbp,caption={Representative JUnit 5 test cases from \texttt{AccountMutationTest.java}.},label={lst:mutation-test-excerpt}]
+@Test
+@DisplayName("MT-03: Zero deposit rejected, balance unchanged")
+void mt03_zeroDepositRejected() {
+    Account account = new Account("ACC-3003", 100.0, "Verified");
+    assertFalse(account.deposit(0.0));
+    assertEquals(100.0, account.getBalance(), DELTA);
+}
+
+@Test
+@DisplayName("MT-09: Full-balance withdrawal succeeds, zeroes balance")
+void mt09_withdrawalEqualToBalanceSucceeds() {
+    Account account = new Account("ACC-3009", 100.0, "Verified");
+    assertTrue(account.withdraw(100.0));
+    assertEquals(0.0, account.getBalance(), DELTA);
+}
+
+@Test
+@DisplayName("MT-10: Zero withdrawal rejected, balance unchanged")
+void mt10_zeroWithdrawalRejected() {
+    Account account = new Account("ACC-3010", 100.0, "Verified");
+    assertFalse(account.withdraw(0.0));
+    assertEquals(100.0, account.getBalance(), DELTA);
+}
+\end{lstlisting}
 
 \subsection{Mutants, Results \& Mutation Score}
-\textit{TODO.}
+
+Ten manual single-change mutants (\texttt{M1}--\texttt{M10}) were constructed in \texttt{AccountMutants.java} (package \texttt{banking.mutants}) using standard mutation operators: Relational Operator Replacement (ROR), Conditional Clause Deletion (COR/SDL), Arithmetic Operator Replacement (AOR), and Unary Operator Insertion (UOI). Mutants \texttt{M1}--\texttt{M6} represent the six core operators targeting deposit and withdrawal boundaries, status guards, and balance arithmetic; \texttt{M7}--\texttt{M10} extend the analysis to the \texttt{Closed}-withdrawal guard, non-positive withdrawal guards, and a provably equivalent mutant (Table~\ref{tab:mutants-catalog}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Manually created mutants (\texttt{M1}--\texttt{M10}) for \texttt{Account.deposit()} and \texttt{Account.withdraw()}.}
+    \label{tab:mutants-catalog}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+        \toprule
+        \textbf{ID} & \textbf{Op.} & \textbf{Target} & \textbf{Original Statement $\rightarrow$ Mutated Statement} & \textbf{Represented Defect} & \textbf{Killer} \\
+        \midrule
+        M1 & ROR & Deposit bound. & \texttt{amount <= 0} $\rightarrow$ \texttt{amount < 0} & Allows zero-amount deposit & MT-03 \\
+        M2 & COR & Deposit status & \texttt{status.equals("Closed") || amount <= 0} $\rightarrow$ \texttt{amount <= 0} & Allows deposit into Closed account & MT-07 \\
+        M3 & AOR & Deposit math & \texttt{balance += amount;} $\rightarrow$ \texttt{balance -= amount;} & Debits balance on deposit & MT-01 \\
+        M4 & ROR & Withdraw bound. & \texttt{amount > balance} $\rightarrow$ \texttt{amount >= balance} & Blocks full-balance withdrawal & MT-09 \\
+        M5 & COR & Withdraw Susp. & Remove \texttt{status.equals("Suspended") ||} & Allows withdrawal when Suspended & MT-06 \\
+        M6 & AOR & Withdraw math & \texttt{balance -= amount;} $\rightarrow$ \texttt{balance += amount;} & Credits balance on withdrawal & MT-02 \\
+        M7 & COR & Withdraw Closed & Remove \texttt{status.equals("Closed") ||} & Allows withdrawal when Closed & MT-08 \\
+        M8 & ROR & Withdraw zero & \texttt{amount <= 0} $\rightarrow$ \texttt{amount < 0} (in \texttt{withdraw}) & Allows zero-amount withdrawal & MT-10 \\
+        M9 & COR & Withdraw $\le 0$ & Remove \texttt{|| amount <= 0} (in \texttt{withdraw}) & Negative withdrawal inflates balance & MT-10/11 \\
+        M10 & UOI & Deposit const. & \texttt{amount <= 0} $\rightarrow$ \texttt{amount <= -0.0} & None (provably equivalent) & None \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+All mutants were executed automatically by \texttt{MutationAnalysisTest.java} against both the baseline suite (\texttt{MT-01}--\texttt{MT-09}) and the strengthened suite (\texttt{MT-01}--\texttt{MT-11}). Table~\ref{tab:mutation-results} reports the original output, mutant output, and classification for each mutant.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Mutation execution results comparing the original \texttt{Account} against mutants \texttt{M1}--\texttt{M10}.}
+    \label{tab:mutation-results}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l l c c@{}}
+        \toprule
+        \textbf{Mutant} & \textbf{Detecting Test Input} & \textbf{Original Result} & \textbf{Mutant Result} & \textbf{Baseline} & \textbf{Final} \\
+        \midrule
+        M1  & MT-03: Verified(100), \texttt{deposit(0.0)}    & \texttt{false}, bal=100.0 & \texttt{true}, bal=100.0  & Killed   & Killed \\
+        M2  & MT-07: Closed(100), \texttt{deposit(50.0)}     & \texttt{false}, bal=100.0 & \texttt{true}, bal=150.0  & Killed   & Killed \\
+        M3  & MT-01: Verified(100), \texttt{deposit(50.0)}   & \texttt{true}, bal=150.0  & \texttt{true}, bal=50.0   & Killed   & Killed \\
+        M4  & MT-09: Verified(100), \texttt{withdraw(100.0)} & \texttt{true}, bal=0.0    & \texttt{false}, bal=100.0 & Killed   & Killed \\
+        M5  & MT-06: Suspended(100), \texttt{withdraw(50.0)} & \texttt{false}, bal=100.0 & \texttt{true}, bal=50.0   & Killed   & Killed \\
+        M6  & MT-02: Verified(100), \texttt{withdraw(40.0)}  & \texttt{true}, bal=60.0   & \texttt{true}, bal=140.0  & Killed   & Killed \\
+        M7  & MT-08: Closed(100), \texttt{withdraw(50.0)}    & \texttt{false}, bal=100.0 & \texttt{true}, bal=50.0   & Killed   & Killed \\
+        M8  & MT-10: Verified(100), \texttt{withdraw(0.0)}   & \texttt{false}, bal=100.0 & \texttt{true}, bal=100.0  & Survived & Killed \\
+        M9  & MT-11: Verified(100), \texttt{withdraw(-25.0)} & \texttt{false}, bal=100.0 & \texttt{true}, bal=125.0  & Survived & Killed \\
+        M10 & None (identical across all inputs)             & Identical                 & Identical                 & Equiv.   & Equiv. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\paragraph{Surviving vs.\ Equivalent Mutant Analysis.}
+In the baseline run (\texttt{MT-01}--\texttt{MT-09}), mutants \texttt{M8} and \texttt{M9} survived because the minimal baseline suite omitted zero and negative withdrawal inputs. Neither is equivalent: \texttt{M8} permits \texttt{withdraw(0.0)} to succeed, and \texttt{M9} allows \texttt{withdraw(-25.0)} to credit the account from \$100.00 to \$125.00. Adding \texttt{MT-10} and \texttt{MT-11} killed both survivors. By contrast, \texttt{M10} (\texttt{amount <= 0} $\rightarrow$ \texttt{amount <= -0.0}) is \textbf{provably equivalent}: under JLS \S 15.20.1 and IEEE-754 floating-point semantics, \texttt{-0.0 == +0.0} holds universally, so \texttt{amount <= -0.0} evaluates identically to \texttt{amount <= 0} for every 64-bit \texttt{double} value (including \texttt{+0.0}, \texttt{-0.0}, subnormals, \texttt{$\pm\infty$}, and \texttt{NaN}). This property is further verified across all boundary doubles and account statuses in \texttt{MutationAnalysisTest}.
+
+\paragraph{Mutation Score.}
+Using the standard formula:
+\[
+    \text{Mutation Score} = 100 \times \frac{\text{Killed Mutants}}{\text{Total Mutants} - \text{Equivalent Mutants}}
+\]
+\begin{itemize}
+    \item \textbf{Core 6 Mutants (\texttt{M1}--\texttt{M6}), Baseline Suite:} $100 \times \frac{6}{6 - 0} = \mathbf{100.0\%}$ (6 killed, 0 survived, 0 equivalent).
+    \item \textbf{Full Set (\texttt{M1}--\texttt{M10}), Baseline Suite:} $100 \times \frac{7}{10 - 1} = \mathbf{77.78\%}$ (7 killed, 2 survived, 1 equivalent).
+    \item \textbf{Full Set (\texttt{M1}--\texttt{M10}), Strengthened Suite:} $100 \times \frac{9}{10 - 1} = \mathbf{100.0\%}$ (9 killed, 0 survived, 1 equivalent).
+\end{itemize}
+
+\subsection{System-Wide Defect Register}
+
+Auditing all four production classes against the Term Project Specification and Guidelines identified \textbf{12 defects}: 4 High (\texttt{DEF-01}, \texttt{DEF-06}, \texttt{DEF-07}, \texttt{DEF-08}), 6 Medium (\texttt{DEF-02}, \texttt{DEF-04}, \texttt{DEF-05}, \texttt{DEF-09}, \texttt{DEF-10}, \texttt{DEF-11}), and 2 Low (\texttt{DEF-03}, \texttt{DEF-12}). Table~\ref{tab:defect-register} summarizes each defect; the full register with recommended fixes is maintained in \texttt{docs/defect-register.md} and verified by \texttt{DefectAuditTest.java}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{System-wide defect register (\texttt{DEF-01}--\texttt{DEF-12}) verified by \texttt{DefectAuditTest}.}
+    \label{tab:defect-register}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+        \toprule
+        \textbf{ID} & \textbf{Location} & \textbf{Specification Requirement} & \textbf{Actual Code Behavior} & \textbf{Sev.} \\
+        \midrule
+        DEF-01 & \texttt{Account.deposit/withdraw/transfer} & \textit{Unverified} accounts cannot perform transactions. & None of the three methods blocks \texttt{"Unverified"}. & High \\
+        DEF-02 & \texttt{Account.updateStatus} & Matrix uses \texttt{AdminVerify}, \texttt{AdminReject}, \texttt{AdminClose}. & Switches only on \texttt{"Verify"} and \texttt{"AdminAction"}; spec triggers are ignored. & Med \\
+        DEF-03 & \texttt{Account.updateStatus} & \textit{Closed} is a guarded terminal state. & \texttt{"AdminAction"} assigns \texttt{"Closed"} unconditionally with no state guard. & Low \\
+        DEF-04 & \texttt{TransactionProcessor} & \texttt{balance} parameter validates sufficient funds. & \texttt{balance} is never read; \texttt{amount > balance} still returns \texttt{true}. & Med \\
+        DEF-05 & \texttt{Account.deposit} & \textit{Suspended} is view-only mode (PDF p.\ 8, \S 3). & Only blocks \texttt{"Closed"}; deposits succeed on \texttt{"Suspended"}. & Med \\
+        DEF-06 & \texttt{ClientController.handleTransfer} & \$1,000.00 limit per tx \textit{and per day}; message shows \texttt{(\$1,000.00)}. & No cumulative daily tracker (two \$800 transfers succeed); formats as \texttt{\$1000.0}. & High \\
+        DEF-07 & \texttt{Account.transfer} & Block invalid targets, self-transfer, and non-atomic debits. & Allows \textit{Suspended}/\textit{Unverified} targets and self-transfer; ignores \texttt{target.deposit()} return value after debiting sender. & High \\
+        DEF-08 & \texttt{TransactionProcessor} & Throw \texttt{IllegalArgumentException} outside [300, 850]; reject \textit{Suspended} always. & Scores \texttt{-50}/\texttt{9999} return \texttt{true}; \textit{Suspended} with \texttt{amount <= 100} and \textit{Unverified} return \texttt{true}. & High \\
+        DEF-09 & \texttt{Account}, \texttt{TransactionProcessor} & Null inputs must be safely rejected. & \texttt{updateStatus(null)} and \texttt{null} status throw unhandled \texttt{NullPointerException}. & Med \\
+        DEF-10 & \texttt{Account.setStatus} \& ctor & \textit{Closed} is irreversible; initial balance $\ge 0$. & Public \texttt{setStatus()} resurrects \textit{Closed} accounts; constructor accepts negative balance. & Med \\
+        DEF-11 & \texttt{Account.deposit/withdraw/transfer} & Non-numeric / non-finite amounts must be rejected. & \texttt{Double.NaN} and \texttt{+Infinity} bypass \texttt{<= 0} and \texttt{> balance}, corrupting balance to \texttt{NaN}/\texttt{Infinity}. & Med \\
+        DEF-12 & \texttt{AccountService.addAccount} & Account numbers uniquely identify accounts. & Accepts duplicate IDs and \texttt{null}; \texttt{findAccount()} shadows duplicates. & Low \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\paragraph{Execution Summary.}
+Executing \verb|./mvnw clean test| passed all \textbf{38/38} tests with zero failures or errors: 11 in \texttt{AccountMutationTest}, 14 in \texttt{MutationAnalysisTest}, 12 in \texttt{DefectAuditTest}, and 1 in \texttt{BankingSmokeTest}. Across the four production classes, JaCoCo recorded 81.0\% instruction coverage (100.0\% on \texttt{deposit()} and \texttt{withdraw()}) on \texttt{Account}, 72.9\% on \texttt{AccountService}, 75.0\% on \texttt{ClientController}, and 69.4\% on \texttt{TransactionProcessor}.
