@@ -1,2 +1,65 @@
 \section{GUI Implementation \& UI Testing}
-\textit{TODO.}
+
+\subsection{Overview \& Specification Precedence}
+The web front-end was implemented in \texttt{src/main/resources/web/} as three HTML/CSS/JavaScript pages connected via a thin \texttt{fetch()} wrapper (\texttt{js/app-state.js}) to a minimal built-in Java HTTP backend (\texttt{src/main/java/banking/BankingWebServer.java}). The backend delegates directly to the unmodified reference classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}) while enforcing the DOCX specification where it differs from the PDF or reference code. A \texttt{localStorage} sync ping notifies open tabs so Admin updates reflect live on \texttt{dashboard.html}. Where the Fall 2026 Guidelines document (DOCX) and Term Project PDF differed, the DOCX specification took precedence:
+\begin{itemize}
+    \item \textbf{Client ID format:} Strictly \texttt{ACC-XXXX} (8 characters total), overriding the numeric \texttt{123456789} mockup in the PDF.
+    \item \textbf{State lifecycle:} Implemented strictly per the DOCX State Transition Matrix (\texttt{Unverified}, \texttt{Verified}, \texttt{Suspended}, terminal \texttt{Closed}), overriding the conflicting PDF diagrams.
+    \item \textbf{Transfer limit \& Credit Score Check:} Daily and per-transaction limit of \textbf{\$1,000.00} with exact DOCX error text, plus high-value checks ($> \$500.00$ requires credit score $\ge 600$).
+    \item \textbf{View Statement:} Retained as a read-only modal from the PDF mockup where the DOCX was silent.
+\end{itemize}
+
+\subsection{Implemented Pages}
+\begin{enumerate}
+    \item \textbf{\texttt{login.html} (Login \& Role Selection):} Validates blank Client ID, \texttt{ACC-XXXX} format, blank/short/long/non-alphanumeric passwords (4--8 characters), and mandatory role selection (\texttt{Client} or \texttt{Administrator}) with exact error messages, then routes to \texttt{dashboard.html} or \texttt{admin.html}. Unknown valid Client IDs register automatically in the \texttt{Unverified} state.
+    \item \textbf{\texttt{dashboard.html} (Client Dashboard):} Displays the account summary card (name, account number, balance, credit score, daily transfer usage, and dynamically colored status badge: Green for \texttt{Verified}, Orange for \texttt{Suspended}, Red for \texttt{Closed}, Neutral for \texttt{Unverified}), transaction controls (Deposit, Withdraw, Transfer with target account), inline input validation, toast feedback, and a \emph{View Statement} modal. Button availability strictly follows account state (\texttt{Verified}: all enabled; \texttt{Suspended}: Withdraw and Transfer disabled; \texttt{Closed}/\texttt{Unverified}: all transaction buttons disabled).
+    \item \textbf{\texttt{admin.html} (Admin Approval \& Account Management):} Displays status counters, searchable/filterable client account table, per-row lifecycle buttons (\texttt{Verify}, \texttt{Suspend}, \texttt{Appeal}, \texttt{Close}/\texttt{Reject}) with illegal transitions disabled, and an Activity/Audit Log pane. Actions call \texttt{/api/transition} (which invokes \texttt{Account.updateStatus()}) and notify open \texttt{dashboard.html} tabs to refresh live via a browser \texttt{storage} event.
+\end{enumerate}
+
+\subsection{Automated Selenium Test Suite}
+The automated UI suite (\texttt{src/test/java/banking/BankingWebUiTest.java}) uses \textbf{Selenium Java 4.27.0} with \textbf{JUnit 5.11.4} and runs headless Firefox against an embedded JDK \texttt{HttpServer} on \texttt{localhost}. All 10 UI test cases passed on the first full run (11/11 total including \texttt{BankingSmokeTest}).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X c}
+\toprule
+\textbf{Test ID} & \textbf{Scenario Verified} & \textbf{Result} \\
+\midrule
+UI-LOGIN-01 & Blank Client ID, password, and role show exact validation messages & PASS \\
+UI-LOGIN-02 & Invalid Client ID format (\texttt{123456789}) rejected with exact error & PASS \\
+UI-LOGIN-03 & Password $<4$, $>8$, and non-alphanumeric errors verified & PASS \\
+UI-LOGIN-04 & Valid \texttt{Client} and \texttt{Administrator} logins route to correct pages & PASS \\
+UI-DASH-01 & Verified green badge, deposit, withdraw, toast, and statement modal & PASS \\
+UI-DASH-02 & Negative, zero, and non-numeric amounts trigger inline errors & PASS \\
+UI-DASH-03 & \$1,000.00 transfer limit and credit score check ($> \$500$, score $< 600$) & PASS \\
+UI-DASH-04 & \texttt{Suspended} and \texttt{Closed} badge styles, \texttt{disabled} attributes, and blocked calls & PASS \\
+UI-ADMIN-01 & Transition matrix disables illegal actions; legal transitions logged & PASS \\
+UI-ADMIN-02 & Cross-tab suspend in \texttt{admin.html} locks out \texttt{dashboard.html} live & PASS \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of automated Selenium UI tests (\texttt{BankingWebUiTest}).}
+\end{table}
+
+\subsection{Screenshots}
+Automated captures are saved under \texttt{reports/screenshots/} during test execution:
+\begin{itemize}
+    \item \texttt{01\_login\_validation\_errors.png} -- Login validation errors (blank fields)
+    \item \texttt{02\_dashboard\_verified.png} -- Verified client dashboard (green badge, all buttons enabled)
+    \item \texttt{03\_dashboard\_suspended.png} -- Suspended account (orange badge, Withdraw/Transfer disabled)
+    \item \texttt{04\_dashboard\_closed.png} -- Closed account (red badge, all transaction buttons disabled)
+    \item \texttt{05\_dashboard\_validation\_error.png} -- Inline validation error for negative amount
+    \item \texttt{06\_dashboard\_statement\_modal.png} -- Read-only Account Statement modal
+    \item \texttt{07\_admin\_console.png} -- Admin account table, counters, and audit log
+    \item \texttt{08\_admin\_after\_suspend.png} -- Admin console after suspending \texttt{ACC-1001}
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{screenshots/02_dashboard_verified.png}\hfill
+\includegraphics[width=0.48\textwidth]{screenshots/03_dashboard_suspended.png}
+\caption{Client Dashboard state-dependent behavior: Verified (left) vs.\ Suspended (right).}
+\end{figure}
+
+\subsection{UI Bug List Summary}
+Full details and screenshot links are maintained in \texttt{docs/ui-bug-list.md}. Five items were recorded: two low-severity layout/overflow bugs that were subsequently \textbf{fixed} (\textbf{UI-01}: login demo box overflow when all three errors rendered; \textbf{UI-02}: admin row buttons wrapping onto two lines at 1366$\times$900) and three \textbf{open} spec-vs-code discrepancies aligned with the defect register (\textbf{UI-03}/\texttt{DEF-05}: Suspended Deposit button ambiguity; \textbf{UI-04}: \texttt{\$1,000.00} vs.\ \texttt{\$1000.0} error formatting; \textbf{UI-05}/\texttt{DEF-02}/\texttt{DEF-03}: trigger naming and missing terminal-state guard in \texttt{Account.updateStatus()}).

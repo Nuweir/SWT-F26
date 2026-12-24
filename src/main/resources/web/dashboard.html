@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Dashboard — Banking System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark">BS</span> Banking System &middot; Client Dashboard</div>
+        <div class="topbar-meta">
+            <span id="header-user" class="user-pill mono">ACC-1001</span>
+            <button id="logout-btn" type="button" class="btn btn-outline btn-sm">Logout</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>Client Account</h1>
+                <p>Check your balance, account status, and perform transactions.</p>
+            </div>
+            <button id="view-statement-btn" type="button" class="btn btn-outline">View Statement</button>
+        </div>
+
+        <div id="toast-box" class="toast-banner" role="status"></div>
+
+        <div class="grid-dashboard">
+            <!-- Account Summary -->
+            <section class="card">
+                <h2 class="card-title">
+                    <span>Account Summary</span>
+                    <span id="account-status" class="status-badge status-verified">Verified</span>
+                </h2>
+
+                <div class="balance-hero">
+                    <div class="label">Current Balance</div>
+                    <div id="account-balance" class="amount">$1,000.00</div>
+                    <div id="daily-limit-text" class="sub">Daily transfer used: $0.00 / $1,000.00</div>
+                </div>
+
+                <dl class="summary-list">
+                    <div class="summary-row"><dt class="summary-label">Client Name</dt><dd id="client-name" class="summary-value">John Doe</dd></div>
+                    <div class="summary-row"><dt class="summary-label">Account Number</dt><dd id="account-number" class="summary-value mono">ACC-1001</dd></div>
+                    <div class="summary-row"><dt class="summary-label">Credit Score</dt><dd id="credit-score" class="summary-value">720</dd></div>
+                </dl>
+
+                <div id="state-notice" class="alert alert-info state-notice"></div>
+            </section>
+
+            <!-- Transactions -->
+            <section class="card">
+                <h2 class="card-title">Transaction Panel</h2>
+
+                <div class="form-group">
+                    <label for="tx-amount">Amount (USD)</label>
+                    <input id="tx-amount" type="text" class="input" placeholder="e.g., 100.00">
+                    <div id="tx-amount-error" class="inline-error" role="alert"></div>
+                </div>
+
+                <div class="btn-row">
+                    <button id="deposit-btn" type="button" class="btn btn-success">Deposit</button>
+                    <button id="withdraw-btn" type="button" class="btn btn-warning">Withdraw</button>
+                </div>
+
+                <hr class="divider">
+
+                <div class="form-group">
+                    <label for="target-account">Target Account Number</label>
+                    <input id="target-account" type="text" class="input mono" placeholder="ACC-1002">
+                    <div class="field-hint">Limit: $1,000.00/day &amp; per transfer. Over $500 needs credit score &ge; 600.</div>
+                    <div id="target-account-error" class="inline-error" role="alert"></div>
+                </div>
+
+                <button id="transfer-btn" type="button" class="btn btn-primary">Transfer</button>
+            </section>
+        </div>
+    </main>
+
+    <!-- Statement Modal (from PDF mockup) -->
+    <div id="statement-modal" class="modal-backdrop" hidden>
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Account Statement</h2>
+                <button id="close-statement-btn" type="button" class="btn btn-outline btn-sm">Close</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Counterparty</th><th>Balance After</th></tr></thead>
+                    <tbody id="statement-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app-state.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

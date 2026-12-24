@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — Banking System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <main class="auth-shell">
+        <section class="auth-card">
+            <header class="auth-header">
+                <div class="brand-mark">BS</div>
+                <h1>Banking System Portal</h1>
+                <p>Enter your Client ID, password, and role to sign in.</p>
+            </header>
+
+            <div id="login-notification" class="alert alert-error" role="alert"></div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="client-id">Client ID</label>
+                    <input id="client-id" type="text" class="input mono" placeholder="ACC-1001">
+                    <div class="field-hint">Format: ACC-XXXX (8 characters)</div>
+                    <div id="client-id-error" class="inline-error" role="alert"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password / PIN</label>
+                    <input id="password" type="password" class="input" placeholder="4–8 alphanumeric characters">
+                    <div id="password-error" class="inline-error" role="alert"></div>
+                </div>
+
+                <div class="form-group">
+                    <span class="group-label">User Role</span>
+                    <div class="role-options">
+                        <label class="role-option"><input id="role-client" type="radio" name="role" value="Client"> Client</label>
+                        <label class="role-option"><input id="role-admin" type="radio" name="role" value="Administrator"> Administrator</label>
+                    </div>
+                    <div id="role-error" class="inline-error" role="alert"></div>
+                </div>
+
+                <button id="login-btn" type="submit" class="btn btn-primary btn-full">Login</button>
+            </form>
+
+            <aside class="demo-box">
+                <strong>Demo IDs</strong> (any 4–8 alphanumeric password):
+                <code>ACC-1001</code> Verified ($1,000, Score 720) &middot;
+                <code>ACC-1002</code> Verified ($2,500, Score 550) &middot;
+                <code>ACC-1003</code> Suspended &middot;
+                <code>ACC-1004</code> Unverified &middot;
+                <code>ACC-1005</code> Closed &middot;
+                Admin: <code>ACC-9999</code>
+            </aside>
+        </section>
+    </main>
+
+    <script src="js/app-state.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>
