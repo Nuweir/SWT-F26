@@ -1,7 +1,7 @@
 stateDiagram-v2
     [*] --> Unverified : Register [Valid onboarding data]
     Unverified --> Verified : Verify / AdminVerify [KYC approved]
-    Unverified --> Closed : AdminReject [Invalid docs / timeout]
+    Unverified --> Closed : AdminReject / AdminAction [Invalid docs / timeout]
     Verified --> Suspended : Violation [Suspicious activity / fraud]
     Verified --> Closed : AdminAction / AdminClose [Compliance / client request]
     Suspended --> Verified : Appeal [Appeal approved & fee paid]
