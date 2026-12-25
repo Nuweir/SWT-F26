@@ -1,0 +1,117 @@
+<mxfile host="app.diagrams.net" modified="2026-12-25T20:00:00.000Z" agent="draw.io" version="24.7.0" type="device">
+  <diagram id="system-architecture" name="Banking System Architecture">
+    <mxGraphModel dx="1200" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="620" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="&lt;b style=&quot;font-size:19px;color:#18181B;&quot;&gt;Banking System Architecture &amp;amp; Testing Layers&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; Production Modules and Corresponding Automated Test Suites&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="14" width="900" height="46" as="geometry"/>
+        </mxCell>
+
+        <!-- Upper Panel: Runtime Architecture -->
+        <mxCell id="panel-arch" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.2;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="72" width="1144" height="334" as="geometry"/>
+        </mxCell>
+        <mxCell id="panel-arch-hdr" value="&lt;b&gt;Application &amp;amp; Domain Layers&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="44" y="82" width="300" height="22" as="geometry"/>
+        </mxCell>
+
+        <!-- Web UI Layer -->
+        <mxCell id="box-ui" value="&lt;b&gt;Web UI&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;login.html&lt;br&gt;dashboard.html&lt;br&gt;admin.html&lt;br&gt;js/app-state.js&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3F3F46;strokeWidth=1.5;fontColor:#18181B;fontSize=12.5;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="52" y="130" width="166" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- HTTP Server -->
+        <mxCell id="box-server" value="&lt;b&gt;BankingWebServer&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;JDK HttpServer&lt;br&gt;/api/login, /api/tx&lt;br&gt;/api/transition&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F4F4F5;strokeColor=#3F3F46;strokeWidth=1.5;fontColor:#18181B;fontSize=12.5;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="284" y="130" width="176" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- ClientController -->
+        <mxCell id="box-ctrl" value="&lt;b&gt;ClientController&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;handleDeposit()&lt;br&gt;handleWithdrawal()&lt;br&gt;handleTransfer()&lt;br&gt;limit: $1,000&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18181B;strokeWidth=1.7;fontColor:#18181B;fontSize=12.5;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="526" y="130" width="176" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- AccountService -->
+        <mxCell id="box-svc" value="&lt;b&gt;AccountService&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;addAccount()&lt;br&gt;findAccount()&lt;br&gt;processDeposit()&lt;br&gt;processWithdrawal()&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18181B;strokeWidth=1.7;fontColor:#18181B;fontSize=12.5;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="768" y="130" width="170" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- Account -->
+        <mxCell id="box-acc" value="&lt;b&gt;Account&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;deposit() / withdraw()&lt;br&gt;transfer()&lt;br&gt;updateStatus()&lt;br&gt;4 lifecycle states&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18181B;strokeWidth=1.8;fontColor:#18181B;fontSize=12.5;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="994" y="130" width="156" height="114" as="geometry"/>
+        </mxCell>
+
+        <!-- TransactionProcessor -->
+        <mxCell id="box-tp" value="&lt;b&gt;TransactionProcessor&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;validateTransactionMetrics()&lt;br&gt;static rules (CC = 5)&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3F3F46;strokeWidth=1.5;fontColor:#18181B;fontSize=12;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="526" y="294" width="244" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- CreditScoreChecker (TDD) -->
+        <mxCell id="box-csc" value="&lt;b&gt;CreditScoreChecker&lt;/b&gt; &lt;span style=&quot;font-size:10px;color:#991B1B;&quot;&gt;(TDD)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;evaluate(score, amount, status)&lt;br&gt;score in [300, 850]; &amp;gt;$500 needs &amp;ge;600&lt;/span&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FDF6F6;strokeColor=#991B1B;strokeWidth=1.5;fontColor:#18181B;fontSize=12;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="836" y="294" width="314" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Arrows -->
+        <mxCell id="e1" value="fetch()" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#27272A;strokeWidth=1.4;fontSize=10;fontColor:#3F3F46;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;" edge="1" parent="1" source="box-ui" target="box-server">
+          <mxGeometry y="12" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="delegates" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#27272A;strokeWidth=1.4;fontSize=10;fontColor:#3F3F46;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;" edge="1" parent="1" source="box-server" target="box-ctrl">
+          <mxGeometry y="12" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="calls" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#27272A;strokeWidth=1.4;fontSize=10;fontColor:#3F3F46;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;" edge="1" parent="1" source="box-ctrl" target="box-svc">
+          <mxGeometry y="12" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="operates on" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#27272A;strokeWidth=1.4;fontSize=10;fontColor:#3F3F46;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;" edge="1" parent="1" source="box-svc" target="box-acc">
+          <mxGeometry y="12" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="checks metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;dashPattern=4 3;endArrow=block;endFill=1;strokeColor=#52525B;strokeWidth=1.3;fontSize=10;fontColor:#52525B;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="box-server" target="box-tp">
+          <mxGeometry x="-0.15" y="-12" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="372" y="335"/>
+            </Array>
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="credit gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;dashPattern=4 3;endArrow=block;endFill=1;strokeColor=#991B1B;strokeWidth=1.3;fontSize=10;fontColor:#991B1B;labelBackgroundColor=#FAFAFA;fontFamily=CMU Serif;exitX=0.75;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="box-ctrl" target="box-csc">
+          <mxGeometry x="0.1" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="658" y="268"/>
+              <mxPoint x="899" y="268"/>
+            </Array>
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Lower Panel: Test Suites -->
+        <mxCell id="panel-tests" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.2;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="424" width="1144" height="168" as="geometry"/>
+        </mxCell>
+        <mxCell id="panel-tests-hdr" value="&lt;b&gt;Automated Test Suites (JUnit 5, Mockito, Selenium, JaCoCo)&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="44" y="434" width="460" height="22" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t1" value="&lt;b&gt;Black-Box &amp;amp; White-Box&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;BlackBoxTest (284 cases)&lt;br&gt;WhiteBoxTest (39 cases)&lt;br&gt;4 core backend classes&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D4D4D8;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="46" y="468" width="174" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="&lt;b&gt;Mutation &amp;amp; Audit&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;AccountMutationTest (11)&lt;br&gt;MutationAnalysisTest (14)&lt;br&gt;DefectAuditTest (12)&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D4D4D8;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="232" y="468" width="176" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" value="&lt;b&gt;State-Based&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;StateTransitionTest (29)&lt;br&gt;StateAccessControlTest (12)&lt;br&gt;Account + Controller&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D4D4D8;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="420" y="468" width="176" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="t4" value="&lt;b&gt;GUI / Selenium UI&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;BankingWebUiTest (10)&lt;br&gt;Headless Firefox&lt;br&gt;3 pages + live sync&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D4D4D8;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="608" y="468" width="174" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5" value="&lt;b&gt;TDD Feature&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;CreditScoreCheckerTest (4)&lt;br&gt;Red &amp;#8594; Green workflow&lt;br&gt;100% branch coverage&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FDF6F6;strokeColor=#991B1B;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="794" y="468" width="176" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="t6" value="&lt;b&gt;Integration &amp;amp; Smoke&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#52525B;&quot;&gt;ClientControllerIntegration (9)&lt;br&gt;BankingSmokeTest (1)&lt;br&gt;Mockito + real stack&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D4D4D8;fontColor:#18181B;fontSize=11;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="982" y="468" width="172" height="106" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

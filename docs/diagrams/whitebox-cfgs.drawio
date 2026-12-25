@@ -1,0 +1,51 @@
+<mxfile host="app.diagrams.net" modified="2026-12-25T20:00:00.000Z" agent="draw.io" version="24.7.0" type="device">
+  <diagram id="whitebox-cfgs" name="White-Box CFG Complexity Overview">
+    <mxGraphModel dx="1280" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="680" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="&lt;b style=&quot;font-size:19px;color:#18181B;&quot;&gt;White-Box Control Flow Graphs &amp;amp; Cyclomatic Complexity Overview&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; Basis Path Summary Across All Seven Backend CFGs (CC = E &amp;#8722; N + 2)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="14" width="1000" height="46" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 1: Account methods (3 cards) -->
+        <mxCell id="c1" value="&lt;b style=&quot;font-size:13px;&quot;&gt;1. Account.deposit()&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 8, E = 8, CC = 2&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Decision (Node 2): Closed || amount &amp;le; 0&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 8 (reject)&lt;br&gt;&amp;#8226; P2: 1 &amp;#8594; 2 &amp;#8594; 5 &amp;#8594; 6 &amp;#8594; 7 &amp;#8594; 8 (credit)&lt;br&gt;&lt;br&gt;Cases: A01&amp;#8211;A03 (3 cases, 4/4 branches)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="76" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c2" value="&lt;b style=&quot;font-size:13px;&quot;&gt;2. Account.withdraw()&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 12, E = 13, CC = 3&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Decisions: (2) status/amount; (6) amount &amp;gt; bal&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 12 (reject)&lt;br&gt;&amp;#8226; P2: 1 &amp;#8594; 2 &amp;#8594; 5 &amp;#8594; 6 &amp;#8594; 7 &amp;#8594; 8 &amp;#8594; 12 (overdraft)&lt;br&gt;&amp;#8226; P3: 1 &amp;#8594; 2 &amp;#8594; 5 &amp;#8594; 6 &amp;#8594; 9 &amp;#8594; 10 &amp;#8594; 11 &amp;#8594; 12 (debit)&lt;br&gt;Cases: A04&amp;#8211;A08 (5 cases, 8/8 branches)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="444" y="76" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c3" value="&lt;b style=&quot;font-size:13px;&quot;&gt;3. Account.transfer()&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 15, E = 17, CC = 4&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Decisions: (2) status; (6) amt/limit/bal; (10) target&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 15 (bad source)&lt;br&gt;&amp;#8226; P2: ... &amp;#8594; 6 &amp;#8594; 7 &amp;#8594; 8 &amp;#8594; 15 (bad amount)&lt;br&gt;&amp;#8226; P3: ... &amp;#8594; 10 &amp;#8594; 11 &amp;#8594; 12 &amp;#8594; 15 (bad target)&lt;br&gt;&amp;#8226; P4: ... &amp;#8594; 10 &amp;#8594; 13 &amp;#8594; 14 &amp;#8594; 15 (success, A09&amp;#8211;A16)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="860" y="76" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 2: AccountService & ClientController (3 cards) -->
+        <mxCell id="c4" value="&lt;b style=&quot;font-size:13px;&quot;&gt;4. AccountService.findAccount()&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 8, E = 9, CC = 3 (contains loop)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Decisions: (2) loop header; (3) ID match&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 7 &amp;#8594; 8 (0 iterations)&lt;br&gt;&amp;#8226; P2: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 5 &amp;#8594; 8 (first match)&lt;br&gt;&amp;#8226; P3: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 6 &amp;#8594; 2 &amp;#8594; 7 &amp;#8594; 8 (no match)&lt;br&gt;&amp;#8226; P4: loop repeat then match (S01&amp;#8211;S04)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="272" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c5" value="&lt;b style=&quot;font-size:13px;&quot;&gt;5. Service &amp;amp; Controller Handlers&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 8, E = 8, CC = 2 (shared CFG)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Applies to processDeposit, processWithdrawal,&lt;br&gt;handleDeposit, and handleWithdrawal:&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 5 &amp;#8594; 8 (true branch)&lt;br&gt;&amp;#8226; P2: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 6 &amp;#8594; 7 &amp;#8594; 8 (false branch)&lt;br&gt;Cases: S05&amp;#8211;S08, C01&amp;#8211;C04 (8 cases)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="444" y="272" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c6" value="&lt;b style=&quot;font-size:13px;&quot;&gt;6. ClientController.handleTransfer()&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 13, E = 14, CC = 3&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Decisions: (3) source/target null; (8) success&lt;br&gt;&amp;#8226; P1: 1 &amp;#8594; 2 &amp;#8594; 3 &amp;#8594; 4 &amp;#8594; 5 &amp;#8594; 13 (not found)&lt;br&gt;&amp;#8226; P2: ... &amp;#8594; 8 &amp;#8594; 9 &amp;#8594; 10 &amp;#8594; 13 (success)&lt;br&gt;&amp;#8226; P3: ... &amp;#8594; 8 &amp;#8594; 11 &amp;#8594; 12 &amp;#8594; 13 (transfer failed)&lt;br&gt;Cases: C05&amp;#8211;C08 (100% ClientController)&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#D4D4D8;strokeWidth=1.3;align=left;verticalAlign=top;spacing=12;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="860" y="272" width="392" height="174" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 3: TransactionProcessor + Data-Flow Summary -->
+        <mxCell id="c7" value="&lt;b style=&quot;font-size:13px;&quot;&gt;7. TransactionProcessor.validateTransactionMetrics()&lt;/b&gt; &lt;span style=&quot;font-size:11px;color:#991B1B;&quot;&gt;&lt;b&gt;N = 19, E = 22, CC = 5&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;Four sequential guards: (2) Closed &amp;#8594; P1 (T01); (6) amount &amp;le; 0 &amp;#8594; P2 (T02); (10) Suspended &amp;amp;&amp;amp; amount &amp;gt; 100 &amp;#8594; P3 (T03); (14) score &amp;lt; 600 &amp;amp;&amp;amp; amount &amp;gt; 500 &amp;#8594; P4 (T05); otherwise P5 (T04, T06, T07).&lt;br&gt;&lt;b&gt;Data-Flow (Def-Use):&lt;/b&gt; &lt;i&gt;status&lt;/i&gt;, &lt;i&gt;amount&lt;/i&gt;, and &lt;i&gt;creditScore&lt;/i&gt; are all p-used across T01&amp;#8211;T07 (12/12 branches, 100%). Parameter &lt;i&gt;balance&lt;/i&gt; is defined but never read (&lt;b style=&quot;color:#991B1B;&quot;&gt;DEF-04&lt;/b&gt;).&lt;/span&gt;" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#FDF6F6;strokeColor=#991B1B;strokeWidth=1.4;align=left;verticalAlign=top;spacing=13;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="468" width="808" height="178" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c8" value="&lt;b style=&quot;font-size:13px;&quot;&gt;WhiteBoxTest JaCoCo Summary&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#52525B;&quot;&gt;39 / 39 cases passed (standalone run)&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#3F3F46;&quot;&gt;&amp;#8226; &lt;b&gt;Account:&lt;/b&gt; 26/37 branches (70.3%) &amp;#8212; 100% on tx methods&lt;br&gt;&amp;#8226; &lt;b&gt;AccountService:&lt;/b&gt; 8/8 branches (100.0%)&lt;br&gt;&amp;#8226; &lt;b&gt;ClientController:&lt;/b&gt; 10/10 branches (100.0%)&lt;br&gt;&amp;#8226; &lt;b&gt;TransactionProcessor:&lt;/b&gt; 12/12 branches (100.0%)&lt;br&gt;&lt;i&gt;Full numbered CFGs are rendered in TikZ in Section 2.2.&lt;/i&gt;&lt;/span&gt;" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#18181B;strokeWidth=1.4;align=left;verticalAlign=top;spacing=13;fontColor:#18181B;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="860" y="468" width="392" height="178" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
