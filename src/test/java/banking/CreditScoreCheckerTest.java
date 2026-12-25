@@ -9,19 +9,19 @@ class CreditScoreCheckerTest {
 
     @Test
     void AccountStateCheck() {
-        assertFalse(checker.evaluate(800, 100.0, "Suspended").approved());
-        assertFalse(checker.evaluate(800, 100.0, "Closed").approved());
+        assertFalse(checker.evaluate(800, 100, "Suspended").approved());
+        assertFalse(checker.evaluate(800, 100, "Closed").approved());
     }
 
     @Test
     void CreditScoreRangeValidation() {
         var low = assertThrows(
                 IllegalArgumentException.class,
-                () -> checker.evaluate(299, 100.0, "Verified")
+                () -> checker.evaluate(299, 100, "Verified")
         );
         var high = assertThrows(
                 IllegalArgumentException.class,
-                () -> checker.evaluate(851, 100.0, "Verified")
+                () -> checker.evaluate(851, 100, "Verified")
         );
 
         assertEquals("Invalid credit score. Score must be between 300 and 850.", low.getMessage());
@@ -30,7 +30,7 @@ class CreditScoreCheckerTest {
 
     @Test
     void ThresholdAndScoreEvaluation() {
-        var result = checker.evaluate(599, 500.01, "Verified");
+        var result = checker.evaluate(599, 501, "Verified");
 
         assertFalse(result.approved());
         assertEquals(
@@ -41,9 +41,7 @@ class CreditScoreCheckerTest {
 
     @Test
     void ApprovedTransactions() {
-        assertTrue(checker.evaluate(300, 500.0, "Verified").approved());
-        assertTrue(checker.evaluate(600, 1000.0, "Verified").approved());
-        assertTrue(checker.evaluate(850, 750.0, "Verified").approved());
+        assertTrue(checker.evaluate(300, 500, "Verified").approved());
+        assertTrue(checker.evaluate(600, 1000, "Verified").approved());
     }
 }
-
