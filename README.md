@@ -1,6 +1,6 @@
 # Banking System Testing (Fall 2026)
 
-CSE341 / CSE338 / CSE225 Term Project.
+CSE341 Term Project.
 
 ## Run Tests
 

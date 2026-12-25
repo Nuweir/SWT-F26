@@ -1,2 +1,39 @@
 \section{Introduction \& System Overview}
-\textit{System overview and toolchain.}
+
+This project tests a simplified banking application covering client onboarding, account lifecycle transitions, deposits, withdrawals, transfers, admin approvals, a web interface, and a test-driven credit score check. The four supplied backend classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}) stayed unmodified so every test suite evaluates the reference code directly against the project requirements.
+
+\subsection{System Architecture}
+
+Figure~\ref{fig:system-architecture} lays out the runtime stack and how each automated suite maps onto it. Three static HTML/CSS/JavaScript pages (\texttt{login.html}, \texttt{dashboard.html}, and \texttt{admin.html}) talk to a lightweight JDK \texttt{HttpServer} (\texttt{BankingWebServer}), which delegates account operations to \texttt{ClientController}, \texttt{AccountService}, and \texttt{Account}. Static transaction rules sit in \texttt{TransactionProcessor}, and the new credit-score rule built through TDD sits in \texttt{CreditScoreChecker}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{../docs/diagrams/system-architecture.png}
+    \caption{Banking system modules and corresponding automated test suites.}
+    \label{fig:system-architecture}
+\end{figure}
+
+\subsection{Specification Precedence \& Toolchain}
+
+Two reference documents define the system: the Term Project Specification (PDF) and the Fall 2026 Guidelines (DOCX). Whenever they disagreed---for instance on Client ID format (\texttt{ACC-XXXX} vs.\ numeric), trigger names (\texttt{AdminVerify}/\texttt{AdminReject}/\texttt{AdminClose} vs.\ \texttt{Verify}/\texttt{AdminAction}), or transfer error wording---the DOCX guidelines took precedence, and any conflict against the reference Java code was logged in the defect register (\texttt{docs/defect-register.md}).
+
+The build runs through the Maven Wrapper targeting Java 17 (\texttt{pom.xml}). Table~\ref{tab:toolchain-overview} lists the libraries and test suites used across the project.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Project toolchain and testing coverage by technique.}
+    \label{tab:toolchain-overview}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Technique} & \textbf{Tool / Library} & \textbf{Primary Test Suite(s)} \\
+        \midrule
+        Black-Box (EP \& BVA)     & JUnit Jupiter 5.11.4  & \texttt{BlackBoxTest} (284 executions) \\
+        White-Box (CFG, Data-Flow) & JUnit 5, JaCoCo 0.8.13 & \texttt{WhiteBoxTest} (39 executions) \\
+        Mutation \& Defect Audit  & JUnit 5, manual mutants & \texttt{AccountMutationTest}, \texttt{MutationAnalysisTest}, \texttt{DefectAuditTest} \\
+        State-Based Testing       & JUnit 5, JaCoCo 0.8.13 & \texttt{StateTransitionTest}, \texttt{StateAccessControlTest} \\
+        GUI / Web UI Testing      & Selenium 4.27.0 (Firefox) & \texttt{BankingWebUiTest} (10 cases + screenshots) \\
+        TDD \& Integration        & JUnit 5, Mockito 5.14.2 & \texttt{CreditScoreCheckerTest}, \texttt{ClientControllerIntegrationTest} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
