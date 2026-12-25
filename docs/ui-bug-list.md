@@ -1,3 +1,13 @@
 # UI Bug List
 
-- **[UI-01]** Page: `login.html` | Severity: TBD | Steps / Expected / Actual / Screenshot: `reports/screenshots/`
+Findings from visual review, Selenium tests (`BankingWebUiTest`), and spec-to-code cross-checking (precedence: Guidelines DOCX > Term Project PDF).
+
+- **[UI-01]** Page: `login.html` | Status: **Fixed** | Severity: Low (UX) | Summary: Previously, when all three blank-field validation errors showed at once at `1366x900`, the *Demo IDs* box overflowed below the fold. | Fix: Tightened vertical padding in `styles.css` so the entire card, errors, and demo box fit without scrolling. | Screenshot: `reports/screenshots/01_login_validation_errors.png`
+
+- **[UI-02]** Page: `admin.html` | Status: **Fixed** | Severity: Low (Layout) | Summary: Previously, row action buttons wrapped onto two lines at `1366x900`, pushing `ACC-1005` (`Closed`) below the fold. | Fix: Compacted table padding, shortened `Reject / Close` to `Reject`, and set `white-space: nowrap` so all 5 rows and the legend fit on one screen. | Screenshot: `reports/screenshots/07_admin_console.png`
+
+- **[UI-03]** Page: `dashboard.html` | Status: **Open (Spec Ambiguity — `DEF-05`)** | Severity: Medium | Summary: Deposit button remains enabled when status is `Suspended`. | Expected (DOCX p. 2 state description): Suspended is described as *"View-only mode"*, while DOCX p. 1 UI rules specify *"If Suspended: Withdraw and Transfer buttons automatically disabled"*. Reference backend (`Account.deposit`) also allows deposits while `Suspended`. | Actual: UI follows DOCX p. 1 (Withdraw and Transfer disabled; Deposit enabled). | Screenshot: `reports/screenshots/03_dashboard_suspended.png`
+
+- **[UI-04]** Page: `dashboard.html` | Status: **Open (Spec/Code Mismatch)** | Severity: Low | Summary: Transfer limit error wording differs between DOCX and Java reference code. | Expected (DOCX p. 3): `Transfer failed: Check status, balance, or transfer limit ($1,000.00)`. | Actual (`ClientController.java`): `Transfer failed: Check status, balance, or transfer limit ($1000.0)`. Web UI follows DOCX wording. | Screenshot: `reports/screenshots/05_dashboard_validation_error.png`
+
+- **[UI-05]** Page: `admin.html` | Status: **Open (Spec/Code Mismatch — `DEF-02`, `DEF-03`)** | Severity: Medium | Summary: Trigger names and terminal-state guards differ between the DOCX State Transition Matrix and `Account.updateStatus()`. | Expected (DOCX p. 2–3): Triggers `AdminVerify`, `AdminReject`, `Violation`, `AdminClose`, `Appeal`; `Closed` is terminal. | Actual (`Account.java`): Switches on `"Verify"` and `"AdminAction"` (no `"AdminReject"`), and permits `"AdminAction"` from `"Closed"`. Web UI enforces the DOCX matrix strictly. | Screenshot: `reports/screenshots/08_admin_after_suspend.png`
