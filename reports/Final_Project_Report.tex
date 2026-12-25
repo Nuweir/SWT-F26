@@ -10,6 +10,13 @@
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{automata, positioning, arrows.meta, calc, shapes.geometric}
+\usepackage{titlesec}
+\titleformat{\section}{\LARGE\bfseries}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{20pt plus 4pt minus 2pt}{8pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{14pt plus 3pt minus 2pt}{5pt plus 2pt}
+\titlespacing*{\subsubsection}{0pt}{10pt plus 2pt minus 1pt}{3pt plus 1pt}
 \usepackage[hidelinks]{hyperref}
 
 % Syntax highlighting (matching Lab 1-3 template)

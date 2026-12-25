@@ -6,8 +6,8 @@
         <mxCell id="1" parent="0"/>
 
         <!-- Title -->
-        <mxCell id="title" value="&lt;b style=&quot;font-size:19px;color:#18181B;&quot;&gt;Banking System Architecture &amp;amp; Testing Layers&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; Production Modules and Corresponding Automated Test Suites&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
-          <mxGeometry x="28" y="14" width="900" height="46" as="geometry"/>
+        <mxCell id="title" value="&lt;b style=&quot;font-size:24px;color:#18181B;&quot;&gt;Banking System Architecture &amp;amp; Testing Layers&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; Production Modules and Corresponding Automated Test Suites&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="10" width="960" height="52" as="geometry"/>
         </mxCell>
 
         <!-- Upper Panel: Runtime Architecture -->

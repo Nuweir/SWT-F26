@@ -6,8 +6,8 @@
         <mxCell id="1" parent="0"/>
 
         <!-- Title Header -->
-        <mxCell id="title" value="&lt;b style=&quot;font-size:20px;color:#18181B;&quot;&gt;Banking Account Lifecycle &amp;amp; State-Dependent Feature Access&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12.5px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; State-Based Testing Model (Specification vs. Implementation)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
-          <mxGeometry x="28" y="14" width="940" height="48" as="geometry"/>
+        <mxCell id="title" value="&lt;b style=&quot;font-size:24px;color:#18181B;&quot;&gt;Banking Account Lifecycle &amp;amp; State-Dependent Feature Access&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#52525B;&quot;&gt;CSE341 &amp;#8212; State-Based Testing Model (Specification vs. Implementation)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=visible;fontFamily=CMU Serif;" vertex="1" parent="1">
+          <mxGeometry x="28" y="10" width="1020" height="52" as="geometry"/>
         </mxCell>
 
         <!-- Left Panel Container -->
