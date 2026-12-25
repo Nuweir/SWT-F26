@@ -1,2 +1,89 @@
 \section{Conclusion \& Team Contributions}
-\textit{TODO.}
+
+\subsection{Overall Testing Results}
+
+Combining all six testing techniques gives thorough visibility into both the strengths and the specification gaps of the banking codebase. Across the 11 automated suites, 425 test executions were run (Table~\ref{tab:overall-suites}): all 141 tests across the white-box, mutation, defect-audit, state-based, Selenium UI, TDD, integration, and smoke suites pass with zero errors, while 58 of the 284 black-box cases fail deliberately on verified specification mismatches.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Combined execution summary across all 11 test suites.}
+    \label{tab:overall-suites}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{@{}l l c c c@{}}
+        \toprule
+        \textbf{Test Suite} & \textbf{Technique} & \textbf{Run} & \textbf{Pass} & \textbf{Fail} \\
+        \midrule
+        \texttt{BlackBoxTest}                     & Black-Box (EP \& BVA) & 284 & 226 & 58* \\
+        \texttt{WhiteBoxTest}                     & White-Box (CFG, Data-Flow) & 39 & 39 & 0 \\
+        \texttt{AccountMutationTest}              & Mutation Baseline/Strength. & 11 & 11 & 0 \\
+        \texttt{MutationAnalysisTest}             & Mutant Execution (M1--M10) & 14 & 14 & 0 \\
+        \texttt{DefectAuditTest}                  & System Defect Verification & 12 & 12 & 0 \\
+        \texttt{StateTransitionTest}              & State Transitions & 29 & 29 & 0 \\
+        \texttt{StateAccessControlTest}           & State Access Control & 12 & 12 & 0 \\
+        \texttt{BankingWebUiTest}                 & Selenium UI (Headless Firefox) & 10 & 10 & 0 \\
+        \texttt{CreditScoreCheckerTest}           & TDD (Credit Score Check) & 4 & 4 & 0 \\
+        \texttt{ClientControllerIntegrationTest}  & Integration (Mockito + Real) & 9 & 9 & 0 \\
+        \texttt{BankingSmokeTest}                 & Smoke Check & 1 & 1 & 0 \\
+        \midrule
+        \textbf{Total}                            & \textbf{All Suites} & \textbf{425} & \textbf{367} & \textbf{58*} \\
+        \bottomrule
+    \end{tabularx}
+    \par\smallskip\raggedright\scriptsize *The 58 failures in \texttt{BlackBoxTest} correspond to documented spec-vs-code mismatches (\texttt{DEF-01}, \texttt{DEF-05}, \texttt{DEF-06}, \texttt{DEF-07}, and \texttt{DEF-08}) against the unmodified reference code.
+\end{table}
+
+Table~\ref{tab:overall-jacoco} lists the combined JaCoCo coverage across the five core domain and TDD classes from the backend Maven run. Together, the suites reach 100.0\% branch coverage (79/79 branches) and 99.2\% instruction coverage (376/379 instructions; the only three missed instructions belong to \texttt{TransactionProcessor}'s implicit default constructor).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Combined JaCoCo coverage across all five domain and TDD classes.}
+    \label{tab:overall-jacoco}
+    \scriptsize
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}l c c c c@{}}
+        \toprule
+        \textbf{Class} & \textbf{Instructions} & \textbf{Branches} & \textbf{Lines} & \textbf{Methods} \\
+        \midrule
+        \texttt{banking.Account}              & 163 / 163 (100.0\%) & 37 / 37 (100.0\%) & 36 / 36 (100.0\%) & 9 / 9 (100.0\%) \\
+        \texttt{banking.AccountService}       & 59 / 59 (100.0\%)   & 8 / 8 (100.0\%)   & 15 / 15 (100.0\%) & 5 / 5 (100.0\%) \\
+        \texttt{banking.ClientController}     & 64 / 64 (100.0\%)   & 10 / 10 (100.0\%) & 20 / 20 (100.0\%) & 4 / 4 (100.0\%) \\
+        \texttt{banking.TransactionProcessor} & 33 / 36 (91.7\%)    & 12 / 12 (100.0\%) & 9 / 10 (90.0\%)   & 1 / 2 (50.0\%) \\
+        \texttt{banking.CreditScoreChecker}*  & 57 / 57 (100.0\%)   & 12 / 12 (100.0\%) & 9 / 9 (100.0\%)   & 3 / 3 (100.0\%) \\
+        \midrule
+        \textbf{Combined Core Total}          & \textbf{376 / 379 (99.2\%)} & \textbf{79 / 79 (100.0\%)} & \textbf{89 / 90 (98.9\%)} & \textbf{22 / 23 (95.7\%)} \\
+        \bottomrule
+    \end{tabular}
+    \par\smallskip\raggedright\scriptsize *Includes \texttt{CreditScoreChecker} (48/48 instructions) and its nested \texttt{Result} record (9/9 instructions).
+\end{table}
+
+\subsection{Key Findings}
+
+Four main lessons came out of testing the reference system:
+\begin{itemize}
+    \item Branch coverage alone misses logic bugs. On \texttt{TransactionProcessor}, \texttt{WhiteBoxTest} hit 100\% of branches, yet \texttt{BlackBoxTest} and \texttt{DefectAuditTest} showed that \texttt{balance} is never read (\texttt{DEF-04}) and out-of-range credit scores never throw (\texttt{DEF-08}).
+    \item Mutation testing caught weak boundary checks. Two non-equivalent mutants (\texttt{M8}, \texttt{M9}) survived the initial nine-case suite until zero and negative withdrawal cases (\texttt{MT-10}, \texttt{MT-11}) lifted the mutation score from 77.78\% to 100.0\%.
+    \item State and access rules had the highest-severity gaps. \textit{Unverified} accounts bypassed every transaction guard (\texttt{DEF-01}), \textit{Suspended} accounts still accepted deposits (\texttt{DEF-05}), and guideline trigger names were omitted from \texttt{Account.updateStatus()} (\texttt{DEF-02}).
+    \item Building \texttt{CreditScoreChecker} with TDD avoided those pitfalls. Writing the boundary, state-priority, and exception tests first produced a clean 16-line implementation with 100\% coverage on the first pass.
+\end{itemize}
+
+\subsection{Team Contributions}
+
+Table~\ref{tab:team-contributions} records each member's deliverables across the repository and final report.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Team member contributions and repository deliverables.}
+    \label{tab:team-contributions}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Team Member} & \textbf{ID} & \textbf{Deliverables} \\
+        \midrule
+        Ahmed Hesham Ezzat Awwad Moustafa       & 24P0029 & \texttt{BlackBoxTest} (284 cases), \texttt{WhiteBoxTest} (39 cases), 7 backend CFGs, EP/BVA \& data-flow documentation, Section~2. \\
+        Yahia Sameh Zakaria Abubakr Elsayed     & 23P0311 & \texttt{AccountMutationTest}, \texttt{AccountMutants} (M1--M10), \texttt{MutationAnalysisTest}, \texttt{DefectAuditTest} (DEF-01--DEF-12), defect register, Section~3. \\
+        Amir Atef Abdallah Ibrahim Gerges Nour  & 24P0310 & \texttt{StateTransitionTest}, \texttt{StateAccessControlTest}, state transition matrix, draw.io \& TikZ diagrams, integration/report assembly \& LaTeX unification, Section~4. \\
+        Faris Mohamed Fares Ahmed Ghonim Elmahy & 24P0233 & Web UI (\texttt{login.html}, \texttt{dashboard.html}, \texttt{admin.html}), \texttt{BankingWebServer}, \texttt{BankingWebUiTest} (10 Selenium tests + screenshots), UI checklist \& bug list, Section~5. \\
+        Mohamed Ashraf Hatem Eltaie Abdelrahman & 24P0024 & \texttt{CreditScoreChecker} \& \texttt{CreditScoreCheckerTest} (TDD Red $\to$ Green), TDD summary, integration test plan, Section~6. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

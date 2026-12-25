@@ -19,7 +19,7 @@ The web front-end was implemented in \texttt{src/main/resources/web/} as three H
 \subsection{Automated Selenium Test Suite}
 The automated UI suite (\texttt{src/test/java/banking/BankingWebUiTest.java}) uses \textbf{Selenium Java 4.27.0} with \textbf{JUnit 5.11.4} and runs headless Firefox against an embedded JDK \texttt{HttpServer} on \texttt{localhost}. All 10 UI test cases passed on the first full run (11/11 total including \texttt{BankingSmokeTest}).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabularx}{\textwidth}{l X c}
@@ -54,7 +54,7 @@ Automated captures are saved under \texttt{reports/screenshots/} during test exe
     \item \texttt{08\_admin\_after\_suspend.png} -- Admin console after suspending \texttt{ACC-1001}
 \end{itemize}
 
-\begin{figure}[h]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.48\textwidth]{screenshots/02_dashboard_verified.png}\hfill
 \includegraphics[width=0.48\textwidth]{screenshots/03_dashboard_suspended.png}

@@ -9,7 +9,7 @@ The new credit score feature evaluates high-value transactions before approval u
     \item Threshold and score check: for \textit{Verified} accounts, amounts $\le \$500.00$ pass for any valid score. Amounts $> \$500.00$ require $\texttt{creditScore} \ge 600$; lower scores return \texttt{approved = false} with \texttt{"Transaction denied: Credit score below 600 threshold for high-value requests."}.
 \end{itemize}
 
-\subsubsection{Red $\rightarrow$ Green Workflow \& Test Matrix}
+\subsubsection{Red \texorpdfstring{$\rightarrow$}{->} Green Workflow \& Test Matrix}
 
 Development followed a Red-to-Green cycle (Table~\ref{tab:tdd-workflow}). Writing \texttt{CreditScoreCheckerTest} first locked down the exception wording, guard order, and boundary cases (Table~\ref{tab:tdd-matrix}) before implementing \texttt{CreditScoreChecker}.
 
@@ -128,7 +128,7 @@ public class CreditScoreChecker {
 
 \subsection{Integration Testing}
 
-\texttt{ClientControllerIntegrationTest} checks the interaction across \texttt{ClientController}, \texttt{AccountService}, \texttt{Account}, and \texttt{CreditScoreChecker} using two styles: Mockito mocks isolating \texttt{ClientController} from \texttt{AccountService} (\texttt{INT-01}, \texttt{INT-02}), and real object graphs exercising full multi-layer transactions (\texttt{INT-03}--\texttt{INT-07}). Table~\ref{tab:integration-tests} summarizes all nine cases, and Listing~\ref{lst:int-excerpt} shows representative mocked and real transfer tests.
+\texttt{ClientControllerIntegrationTest} exercises the interaction among \texttt{ClientController}, \texttt{AccountService}, \texttt{Account}, and \texttt{CreditScoreChecker} in two modes: Mockito mocks isolating \texttt{ClientController} from \texttt{AccountService} (\texttt{INT-01}, \texttt{INT-02}), and real object graphs running full multi-layer transactions (\texttt{INT-03}--\texttt{INT-07}). Table~\ref{tab:integration-tests} summarizes all nine cases, and Listing~\ref{lst:int-excerpt} shows representative mocked and real transfer tests.
 
 \begin{table}[htbp]
     \centering
