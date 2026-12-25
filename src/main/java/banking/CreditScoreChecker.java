@@ -14,4 +14,3 @@ public class CreditScoreChecker {
         return new Result(true, "Approved");
     }
 }
-
