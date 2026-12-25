@@ -1,4 +1,4 @@
-\section{State-Based Testing}
+\section[State-Based Testing (Amir Atef)]{State-Based Testing}
 
 The state-based suite tests account lifecycle transitions in \texttt{Account.updateStatus(String)} and checks whether \texttt{deposit}, \texttt{withdraw}, \texttt{transfer}, and \texttt{getBalance} follow the access rules for each state. The production classes stay unchanged. Where the code disagrees with the specification, the test asserts what the code currently does and notes the defect ID so the build stays green and JaCoCo still covers those branches.
 

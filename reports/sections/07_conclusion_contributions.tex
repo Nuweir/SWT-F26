@@ -1,4 +1,4 @@
-\section{Conclusion \& Team Contributions}
+\section{Conclusion}
 
 \subsection{Overall Testing Results}
 
@@ -64,26 +64,3 @@ Four main lessons came out of testing the reference system:
     \item State and access rules had the highest-severity gaps. \textit{Unverified} accounts bypassed every transaction guard (\texttt{DEF-01}), \textit{Suspended} accounts still accepted deposits (\texttt{DEF-05}), and guideline trigger names were omitted from \texttt{Account.updateStatus()} (\texttt{DEF-02}).
     \item Building \texttt{CreditScoreChecker} with TDD avoided those pitfalls. Writing the boundary, state-priority, and exception tests first produced a clean 16-line implementation with 100\% coverage on the first pass.
 \end{itemize}
-
-\subsection{Team Contributions}
-
-Table~\ref{tab:team-contributions} records each member's deliverables across the repository and final report.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Team member contributions and repository deliverables.}
-    \label{tab:team-contributions}
-    \scriptsize
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
-        \toprule
-        \textbf{Team Member} & \textbf{ID} & \textbf{Deliverables} \\
-        \midrule
-        Ahmed Hesham Ezzat Awwad Moustafa       & 24P0029 & \texttt{BlackBoxTest} (284 cases), \texttt{WhiteBoxTest} (39 cases), 7 backend CFGs, EP/BVA \& data-flow documentation, Section~2. \\
-        Yahia Sameh Zakaria Abubakr Elsayed     & 23P0311 & \texttt{AccountMutationTest}, \texttt{AccountMutants} (M1--M10), \texttt{MutationAnalysisTest}, \texttt{DefectAuditTest} (DEF-01--DEF-12), defect register, Section~3. \\
-        Amir Atef Abdallah Ibrahim Gerges Nour  & 24P0310 & \texttt{StateTransitionTest}, \texttt{StateAccessControlTest}, state transition matrix, draw.io \& TikZ diagrams, integration/report assembly \& LaTeX unification, Section~4. \\
-        Faris Mohamed Fares Ahmed Ghonim Elmahy & 24P0233 & Web UI (\texttt{login.html}, \texttt{dashboard.html}, \texttt{admin.html}), \texttt{BankingWebServer}, \texttt{BankingWebUiTest} (10 Selenium tests + screenshots), UI checklist \& bug list, Section~5. \\
-        Mohamed Ashraf Hatem Eltaie Abdelrahman & 24P0024 & \texttt{CreditScoreChecker} \& \texttt{CreditScoreCheckerTest} (TDD Red $\to$ Green), TDD summary, integration test plan, Section~6. \\
-        \bottomrule
-    \end{tabularx}
-\end{table}

@@ -1,4 +1,4 @@
-\section{GUI Implementation \& UI Testing}
+\section[GUI Implementation \& UI Testing (Faris Mohamed)]{GUI Implementation \& UI Testing}
 
 \subsection{Overview \& Specification Precedence}
 The web front-end was implemented in \texttt{src/main/resources/web/} as three HTML/CSS/JavaScript pages connected via a thin \texttt{fetch()} wrapper (\texttt{js/app-state.js}) to a minimal built-in Java HTTP backend (\texttt{src/main/java/banking/BankingWebServer.java}). The backend delegates directly to the unmodified reference classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}) while enforcing the DOCX specification where it differs from the PDF or reference code. A \texttt{localStorage} sync ping notifies open tabs so Admin updates reflect live on \texttt{dashboard.html}. Where the Fall 2026 Guidelines document (DOCX) and Term Project PDF differed, the DOCX specification took precedence:

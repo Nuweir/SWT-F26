@@ -1,7 +1,7 @@
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=1.05in]{geometry}
 \usepackage{amsmath}
 \usepackage{xcolor}
 \usepackage{booktabs}
@@ -10,13 +10,26 @@
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{automata, positioning, arrows.meta, calc, shapes.geometric}
+\usepackage{enumitem}
 \usepackage{titlesec}
+
+% Breathing room and readable hierarchy
+\linespread{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\intextsep}{16pt plus 4pt minus 2pt}
+\setlength{\floatsep}{16pt plus 4pt minus 2pt}
+\setlength{\textfloatsep}{18pt plus 4pt minus 2pt}
+\setlist{itemsep=4pt, topsep=6pt, parsep=2pt}
+
 \titleformat{\section}{\LARGE\bfseries}{\thesection}{0.75em}{}
 \titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{20pt plus 4pt minus 2pt}{8pt plus 2pt}
-\titlespacing*{\subsection}{0pt}{14pt plus 3pt minus 2pt}{5pt plus 2pt}
-\titlespacing*{\subsubsection}{0pt}{10pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\section}{0pt}{10pt plus 3pt minus 2pt}{12pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{18pt plus 4pt minus 2pt}{7pt plus 2pt}
+\titlespacing*{\subsubsection}{0pt}{12pt plus 2pt minus 1pt}{4pt plus 1pt}
+
 \usepackage[hidelinks]{hyperref}
 
 % Syntax highlighting (matching Lab 1-3 template)
@@ -53,42 +66,49 @@
 \hypersetup{pageanchor=false}
 \begin{titlepage}
     \centering
-    \vspace*{1.5cm}
-    {\Large \textbf{Ain Shams University -- Faculty of Engineering}}\\[0.4cm]
+    \vspace*{0.6cm}
+    \includegraphics[width=3.6cm]{logo.png}\\[0.8cm]
+    {\Large \textbf{Ain Shams University -- Faculty of Engineering}}\\[0.35cm]
     {\large CSE341: Software Testing, Validation and Verification}\\[0.2cm]
-    {\normalsize Fall 2026 -- Instructor: Dr. Islam El-Maddah}\\[2cm]
-    \rule{\linewidth}{0.5mm}\\[0.5cm]
-    {\Huge \textbf{Term Project Report}}\\[0.3cm]
-    {\Large Designing and Executing Tests for a Banking System}\\[0.5cm]
-    \rule{\linewidth}{0.5mm}\\[2cm]
+    {\normalsize Fall 2026 -- Instructor: Dr. Islam El-Maddah}\\[1.4cm]
+    \rule{\linewidth}{0.5mm}\\[0.55cm]
+    {\Huge \textbf{Term Project Report}}\\[0.35cm]
+    {\Large Designing and Executing Tests for a Banking System}\\[0.55cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
 
-    {\small
-    \begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+    {\normalsize
+    \begin{tabular}{@{}l c@{}}
         \toprule
-        \textbf{Team Member} & \textbf{ID} & \textbf{Assigned Ownership} \\
+        \textbf{Team Member} & \textbf{ID} \\
         \midrule
-        Ahmed Hesham Ezzat Awwad Moustafa & 24P0029 & Black-Box \& White-Box Testing (JaCoCo) \\
-        Yahia Sameh Zakaria Abubakr Elsayed & 23P0311 & Mutation Testing \& Defect Audit \\
-        Amir Atef Abdallah Ibrahim Gerges Nour & 24P0310 & State-Based Testing \& Lifecycle Matrix \\
-        Faris Mohamed Fares Ahmed Ghonim Elmahy & 24P0233 & Web GUI Implementation \& Selenium UI Testing \\
-        Mohamed Ashraf Hatem Eltaie Abdelrahman & 24P0024 & TDD (Credit Score Check), Integration \& Report Lead \\
+        Ahmed Hesham Ezzat Awwad Moustafa       & 24P0029 \\
+        Yahia Sameh Zakaria Abubakr Elsayed     & 23P0311 \\
+        Amir Atef Abdallah Ibrahim Gerges Nour  & 24P0310 \\
+        Faris Mohamed Fares Ahmed Ghonim Elmahy & 24P0233 \\
+        Mohamed Ashraf Hatem Eltaie Abdelrahman & 24P0024 \\
         \bottomrule
-    \end{tabularx}}
+    \end{tabular}}
 
     \vfill
     {\large \today}
 \end{titlepage}
 \hypersetup{pageanchor=true}
 
-\tableofcontents
-\newpage
+{\setlength{\parskip}{1pt}\linespread{1.05}\selectfont\tableofcontents}
+\clearpage
 
 \input{sections/01_introduction}
+\clearpage
 \input{sections/02_blackbox_whitebox}
+\clearpage
 \input{sections/03_mutation_testing}
+\clearpage
 \input{sections/04_state_based_testing}
+\clearpage
 \input{sections/05_ui_testing}
+\clearpage
 \input{sections/06_tdd_integration}
+\clearpage
 \input{sections/07_conclusion_contributions}
 
 \end{document}

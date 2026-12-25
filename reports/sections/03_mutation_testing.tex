@@ -1,4 +1,4 @@
-\section{Mutation Testing \& Defect Register}
+\section[Mutation Testing \& Defect Register (Yahia Sameh)]{Mutation Testing \& Defect Register}
 
 Mutation testing evaluates the fault-detection effectiveness of our JUnit test suite for \texttt{deposit()} and \texttt{withdraw()} in \texttt{Account} by injecting deliberate, single-statement faults (mutants) into the target logic and measuring whether the test suite detects them. Alongside mutation analysis, a full code-versus-specification defect audit was conducted across all four production classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}). All production files remain unmodified; every defect in the register is backed by a reproducible JUnit 5 verification test in \texttt{DefectAuditTest}.
 
