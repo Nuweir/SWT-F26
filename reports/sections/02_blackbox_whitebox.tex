@@ -1,6 +1,572 @@
 \section{Black-Box \& White-Box Testing}
-\subsection{Black-Box Testing (EP \& BVA)}
-\textit{TODO.}
 
+\subsection{Black-Box Testing (EP \& BVA)}
+
+\texttt{BlackBoxTest} tests the four original banking classes (\texttt{Account}, \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor}) directly against the project requirements without modifying production code. \texttt{BankingWebServer} sits outside this scope. Across 22 test groups and 23 test methods, the suite executes 284 parameterized and unit cases: 226 pass (79.58\%) and 58 fail (20.42\%) on deliberate specification-versus-code mismatches (Table~\ref{tab:bb-summary}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Black-box test execution summary by class (\texttt{BlackBoxTest}).}
+    \label{tab:bb-summary}
+    \footnotesize
+    \begin{tabular}{@{}l c c c@{}}
+        \toprule
+        \textbf{Class} & \textbf{Cases} & \textbf{Passed} & \textbf{Failed} \\
+        \midrule
+        \texttt{Account}              & 117 & 101 & 16 \\
+        \texttt{AccountService}       & 23  & 20  & 3  \\
+        \texttt{ClientController}     & 30  & 21  & 9  \\
+        \texttt{TransactionProcessor} & 114 & 84  & 30 \\
+        \midrule
+        \textbf{Total}                & \textbf{284} & \textbf{226 (79.58\%)} & \textbf{58 (20.42\%)} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Equivalence Partitioning \& Boundary Value Analysis}
+
+Inputs were split into valid and invalid equivalence classes (Table~\ref{tab:bb-ep}), paired with boundary checks stepping by \$0.01 for monetary amounts and by 1 point for credit scores (Table~\ref{tab:bb-bva}). Categorical inputs such as account states, missing IDs, and \texttt{null} targets were tested separately rather than as numeric boundaries.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Equivalence partitions and expected behavior.}
+    \label{tab:bb-ep}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Input or Rule} & \textbf{Partitions and Expected Behavior} \\
+        \midrule
+        Transaction amount & Non-positive: reject. Positive: allow only when state, balance, and limit rules pass. \\
+        Available balance & Amount $\le$ balance: allow if otherwise valid. Amount $>$ balance: reject. \\
+        Transfer limit & Amount $\le \$1{,}000$: allow if otherwise valid; above \$1,000: reject. Daily total shares the same cap. \\
+        Account state & \textit{Verified}: normal access. \textit{Unverified}: no deposit, withdrawal, or transfer. \textit{Suspended}: view-only. \textit{Closed}: all blocked. \\
+        Target / lookup & Existing vs.\ missing ID, \texttt{null} target, empty list. Only \textit{Verified} targets assumed eligible to receive funds. \\
+        Credit score range & Below 300 or above 850: \texttt{IllegalArgumentException}. 300--850 inclusive: valid score. \\
+        Credit score \& amount & Valid score $< 600$: reject amount $> \$500$. Score $\ge 600$: approve if otherwise eligible. Restricted states take priority. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Boundary value analysis inputs (\$500 starting balance; limits from specification).}
+    \label{tab:bb-bva}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Numerical Boundary} & \textbf{Test Values (Below / At / Above)} \\
+        \midrule
+        Zero amount & $-\$0.01,\; \$0.00,\; \$0.01$ \\
+        Available balance (\$500) & $\$499.99,\; \$500.00,\; \$500.01$ \\
+        Single transfer (\$1,000) & $\$999.99,\; \$1{,}000.00,\; \$1{,}000.01$ \\
+        Daily total (\$1,000) & $\$999.99,\; \$1{,}000.00,\; \$1{,}000.01$ (after a \$600 first transfer) \\
+        Suspended cap (\$100)* & $\$99.99,\; \$100.00,\; \$100.01$ \\
+        High-value amount (\$500) & $\$499.99,\; \$500.00,\; \$500.01$ \\
+        Minimum credit score (300) & $299,\; 300,\; 301$ \\
+        Approval credit score (600) & $599,\; 600,\; 601$ \\
+        Maximum credit score (850) & $849,\; 850,\; 851$ \\
+        \bottomrule
+    \end{tabularx}
+    \par\smallskip\raggedright\scriptsize *The \$100 threshold comes from the reference \texttt{TransactionProcessor} rather than the new credit-score rule; it was probed to expose that gap.
+\end{table}
+
+\subsubsection{Test Group Outcomes \& Defect Classification}
+
+Table~\ref{tab:bb-groups} summarizes all 22 numbered groups in \texttt{BlackBoxTest.java} (default source balance \$500, \textit{Verified} target balance \$200, fresh accounts per case except Group~18). Repeated failures across \texttt{Account}, \texttt{AccountService}, and \texttt{ClientController} trace back to the same underlying defects rather than independent faults. Listing~\ref{lst:bb-excerpt} shows the parameterized deposit check from \texttt{BlackBoxTest.java}, and Table~\ref{tab:bb-classification} classifies the underlying findings.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Black-box test group outcomes across all four core classes.}
+    \label{tab:bb-groups}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+        \toprule
+        \textbf{Group (Cases)} & \textbf{Inputs and Expected Behavior} & \textbf{Observed Behavior} & \textbf{Pass / Fail} \\
+        \midrule
+        1. Deposit (20) & 4 states $\times$ $\{-100,-0.01,0,0.01,100\}$; \textit{Verified} positive only & \textit{Unverified} and \textit{Suspended} accept positive amounts & 16 / 4 \\
+        2. Withdrawal (36) & 4 states $\times$ 9 amounts up to 600; \textit{Verified} $\le 500$ only & \textit{Unverified} accepts 0.01, 100, 499.99, 500 & 32 / 4 \\
+        3. Transfer (52) & 4 states; bal 500 (9 amounts) \& bal 1500 (999.99--1200) & \textit{Unverified} accepts 6 valid amounts & 46 / 6 \\
+        4. Target state (4) & \textit{Verified} sends 100 to each state; \textit{Verified} targets only & \textit{Unverified} and \textit{Suspended} targets accept funds & 2 / 2 \\
+        5. Null target (1) & Transfer 100 to \texttt{null}; reject & Rejected cleanly & 1 / 0 \\
+        6. Empty balance (4) & 4 states at \$0; withdraw and transfer 0.01; reject & Rejected in all states & 4 / 0 \\
+        7. Add / find (1) & Register two accounts; lookup returns both & Both found & 1 / 0 \\
+        8. Missing acct (5) & Unknown, invalid, \texttt{""}, \texttt{null}, empty list; return \texttt{null} & All return \texttt{null} & 5 / 0 \\
+        9. Service dep. (6) & \textit{Verified}: 100, -100, 0; other states: 100 & \textit{Unverified} and \textit{Suspended} accept 100 & 4 / 2 \\
+        10. Service wit. (7) & \textit{Verified}: 100, -100, 0, 600; other states: 100 & \textit{Unverified} accepts 100 & 6 / 1 \\
+        11. Missing tx (4) & Unknown, invalid, \texttt{""}, \texttt{null}; reject deposit/withdraw & All rejected & 4 / 0 \\
+        12. Ctrl deposit (6) & Same as Group 9; check messages and balances & \textit{Unverified} and \textit{Suspended} return success & 4 / 2 \\
+        13. Ctrl withdraw (7) & Same as Group 10; check messages and balances & \textit{Unverified} returns success & 6 / 1 \\
+        14. Missing ID (1) & Deposit and withdraw on missing ID; failure strings & Exact messages returned & 1 / 0 \\
+        15. Transfer lim. (7) & Bal 500 (4 amounts), bal 1500 (999.99--1000.01) & 4 rejections print \texttt{\$1000.0} instead of \texttt{\$1,000.00} & 3 / 4 \\
+        16. Restr. src (3) & Transfer 100 from \textit{Unverified}/\textit{Suspended}/\textit{Closed} & \textit{Unverified} succeeds & 2 / 1 \\
+        17. Missing IDs (3) & Missing source, missing target, both missing & All rejected & 3 / 0 \\
+        18. Daily limit (3) & First 600, then 399.99, 400, 400.01; cap at 1000 & $600 + 400.01$ succeeds & 2 / 1 \\
+        19. Amt / state (88) & 4 states $\times$ scores 550/650 $\times$ 11 amounts; \textit{Verified} only & \textit{Unverified}: 14 approvals; \textit{Suspended}: 6 approvals ($\le 100$) & 68 / 20 \\
+        20. Valid score (14) & \textit{Verified}; 100/600 $\times$ scores 300--850 boundaries & All match \$500/600 rule & 14 / 0 \\
+        21. Bad score (8) & \textit{Verified}; 100/600 $\times$ scores 200, 299, 851, 900 & No \texttt{IllegalArgumentException} thrown & 0 / 8 \\
+        22. State prior. (4) & \textit{Closed}/\textit{Suspended} $\times$ scores 299/851, amt 100 & \textit{Suspended} returns \texttt{true}; \textit{Closed} returns \texttt{false} & 2 / 2 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{lstlisting}[float=htbp,caption={Parameterized deposit black-box test from \texttt{BlackBoxTest.java}.},label={lst:bb-excerpt}]
+@ParameterizedTest(name = "Deposit: {0}, Amount = {1}")
+@MethodSource("depositCases")
+void testDeposit(String status, double amount) {
+    Account account = new Account("ACC-1001", BALANCE, status);
+    boolean expected = status.equals("Verified") && amount > 0;
+    double expectedBalance = expected ? BALANCE + amount : BALANCE;
+
+    boolean actual = account.deposit(amount);
+    assertAll(
+            () -> assertEquals(expected, actual),
+            () -> assertEquals(expectedBalance, account.getBalance(), DELTA)
+    );
+}
+\end{lstlisting}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Classification of the 58 black-box test failures.}
+    \label{tab:bb-classification}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Finding} & \textbf{Classification and Explanation} \\
+        \midrule
+        Unverified operations (\texttt{DEF-01}) & Confirmed mismatch: guidelines forbid deposits and withdrawals before verification, yet \texttt{Account} allows them. \\
+        Daily transfer limit (\texttt{DEF-06}) & Confirmed mismatch: \texttt{ClientController} enforces \$1,000 per call without tracking cumulative daily transfers. \\
+        Transfer error string (\texttt{DEF-06}) & Confirmed mismatch: spec expects \texttt{(\$1,000.00)}, while code prints \texttt{(\$1000.0)}. \\
+        Suspended deposit / targets (\texttt{DEF-05}, \texttt{DEF-07}) & Spec ambiguity: \textit{Suspended} is described as view-only, while GUI rules disable only withdraw and transfer; receiving rules are unspecified. \\
+        Credit score range \& priority (\texttt{DEF-08}) & TDD feature gap: \texttt{TransactionProcessor} does not throw on out-of-range scores and allows \textit{Suspended} amounts $\le \$100$; addressed separately in \texttt{CreditScoreChecker}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\clearpage
 \subsection{White-Box Testing (CFG, Branch \& Data-Flow)}
-\textit{TODO.}
+
+\texttt{WhiteBoxTest} exercises independent basis paths and short-circuit conditions across all four core backend classes. Every compound \texttt{if} statement is modeled as a single decision node when computing cyclomatic complexity ($CC = E - N + 2$), and extra test cases cover each individual operand. All 39 white-box cases pass against the existing implementation. A companion complexity overview lives in \texttt{docs/diagrams/whitebox-cfgs.drawio}.
+
+\subsubsection{Control Flow Graphs \& Basis Paths}
+
+Figures~\ref{fig:cfg-deposit-withdraw}--\ref{fig:cfg-tx-processor} present the seven backend control flow graphs with exact node numbering matching the independent paths tested in \texttt{WhiteBoxTest.java}.
+
+\tikzset{
+    cfgnode/.style={
+        circle, draw=black!85, fill=white, line width=0.65pt,
+        minimum size=16pt, inner sep=0.5pt, font=\scriptsize
+    },
+    cfgdec/.style={
+        cfgnode, fill=black!5, line width=0.85pt
+    },
+    cfgend/.style={
+        cfgnode, double, double distance=1.1pt, draw={rgb,255:red,153;green,27;blue,27},
+        text={rgb,255:red,153;green,27;blue,27}
+    },
+    cfgedge/.style={->, >=Stealth, draw=black!80, line width=0.6pt},
+    cfgloop/.style={->, >=Stealth, draw={rgb,255:red,153;green,27;blue,27}, line width=0.65pt},
+    cfglbl/.style={font=\tiny\bfseries, inner sep=1.5pt}
+}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}[t]{0.46\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.48cm and 0.95cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgdec, below=of n1] (n2) {2};
+            \node[cfgnode, below left=0.5cm and 0.7cm of n2] (n3) {3};
+            \node[cfgnode, below=of n3] (n4) {4};
+            \node[cfgnode, below right=0.5cm and 0.7cm of n2] (n5) {5};
+            \node[cfgnode, below=of n5] (n6) {6};
+            \node[cfgnode, below=of n6] (n7) {7};
+            \node[cfgend, below=2.55cm of n2] (n8) {8};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- node[cfglbl, above left] {T} (n3);
+            \draw[cfgedge] (n3) -- (n4);
+            \draw[cfgedge] (n4) |- (n8);
+            \draw[cfgedge] (n2) -- node[cfglbl, above right] {F} (n5);
+            \draw[cfgedge] (n5) -- (n6);
+            \draw[cfgedge] (n6) -- (n7);
+            \draw[cfgedge] (n7) |- (n8);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(a) \texttt{Account.deposit()}} ($N{=}8,\; E{=}8,\; CC{=}2$)\\
+        P1: $1{\to}2{\to}3{\to}4{\to}8$ \quad P2: $1{\to}2{\to}5{\to}6{\to}7{\to}8$
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.50\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.42cm and 0.75cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgdec, below=of n1] (n2) {2};
+            \node[cfgnode, below left=0.45cm and 0.9cm of n2] (n3) {3};
+            \node[cfgnode, below=of n3] (n4) {4};
+            \node[cfgnode, below right=0.45cm and 0.7cm of n2] (n5) {5};
+            \node[cfgdec, below=of n5] (n6) {6};
+            \node[cfgnode, below left=0.45cm and 0.55cm of n6] (n7) {7};
+            \node[cfgnode, below=of n7] (n8) {8};
+            \node[cfgnode, below right=0.45cm and 0.55cm of n6] (n9) {9};
+            \node[cfgnode, below=of n9] (n10) {10};
+            \node[cfgnode, below=of n10] (n11) {11};
+            \node[cfgend, below=4.25cm of n2] (n12) {12};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- node[cfglbl, above left] {T} (n3);
+            \draw[cfgedge] (n3) -- (n4);
+            \draw[cfgedge] (n4) |- (n12);
+            \draw[cfgedge] (n2) -- node[cfglbl, above right] {F} (n5);
+            \draw[cfgedge] (n5) -- (n6);
+            \draw[cfgedge] (n6) -- node[cfglbl, above left] {T} (n7);
+            \draw[cfgedge] (n7) -- (n8);
+            \draw[cfgedge] (n8) -- (n12);
+            \draw[cfgedge] (n6) -- node[cfglbl, above right] {F} (n9);
+            \draw[cfgedge] (n9) -- (n10);
+            \draw[cfgedge] (n10) -- (n11);
+            \draw[cfgedge] (n11) |- (n12);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(b) \texttt{Account.withdraw()}} ($N{=}12,\; E{=}13,\; CC{=}3$)\\
+        P1: ${\to}3{\to}4{\to}12$, P2: ${\to}6{\to}7{\to}8{\to}12$, P3: ${\to}9{\to}10{\to}11{\to}12$
+    \end{minipage}
+    \caption{Control flow graphs for \texttt{Account.deposit()} and \texttt{Account.withdraw()}. Shaded circles are decision nodes; double-ring circles are exit nodes.}
+    \label{fig:cfg-deposit-withdraw}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}[t]{0.52\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.38cm and 0.65cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgdec, below=of n1] (n2) {2};
+            \node[cfgnode, below left=0.4cm and 0.95cm of n2] (n3) {3};
+            \node[cfgnode, below=of n3] (n4) {4};
+            \node[cfgnode, below right=0.4cm and 0.55cm of n2] (n5) {5};
+            \node[cfgdec, below=of n5] (n6) {6};
+            \node[cfgnode, below left=0.4cm and 0.55cm of n6] (n7) {7};
+            \node[cfgnode, below=of n7] (n8) {8};
+            \node[cfgnode, below right=0.4cm and 0.55cm of n6] (n9) {9};
+            \node[cfgdec, below=of n9] (n10) {10};
+            \node[cfgnode, below left=0.4cm and 0.5cm of n10] (n11) {11};
+            \node[cfgnode, below=of n11] (n12) {12};
+            \node[cfgnode, below right=0.4cm and 0.5cm of n10] (n13) {13};
+            \node[cfgnode, below=of n13] (n14) {14};
+            \node[cfgend, below=5.0cm of n2] (n15) {15};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- node[cfglbl, above left] {T} (n3);
+            \draw[cfgedge] (n3) -- (n4);
+            \draw[cfgedge] (n4) |- (n15);
+            \draw[cfgedge] (n2) -- node[cfglbl, above right] {F} (n5);
+            \draw[cfgedge] (n5) -- (n6);
+            \draw[cfgedge] (n6) -- node[cfglbl, above left] {T} (n7);
+            \draw[cfgedge] (n7) -- (n8);
+            \draw[cfgedge] (n8) -- (n15);
+            \draw[cfgedge] (n6) -- node[cfglbl, above right] {F} (n9);
+            \draw[cfgedge] (n9) -- (n10);
+            \draw[cfgedge] (n10) -- node[cfglbl, above left] {T} (n11);
+            \draw[cfgedge] (n11) -- (n12);
+            \draw[cfgedge] (n12) |- (n15);
+            \draw[cfgedge] (n10) -- node[cfglbl, above right] {F} (n13);
+            \draw[cfgedge] (n13) -- (n14);
+            \draw[cfgedge] (n14) |- ([yshift=-3pt]n15.east);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(a) \texttt{Account.transfer()}} ($N{=}15,\; E{=}17,\; CC{=}4$)\\
+        P1: ${\to}4{\to}15$, P2: ${\to}8{\to}15$, P3: ${\to}12{\to}15$, P4: ${\to}14{\to}15$
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.44\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.5cm and 0.8cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgdec, below=of n1] (n2) {2};
+            \node[cfgnode, below left=0.55cm and 0.9cm of n2] (n7) {7};
+            \node[cfgdec, below=0.65cm of n2] (n3) {3};
+            \node[cfgnode, below left=0.55cm and 0.5cm of n3] (n4) {4};
+            \node[cfgnode, below=of n4] (n5) {5};
+            \node[cfgnode, below right=0.55cm and 0.65cm of n3] (n6) {6};
+            \node[cfgend, below=2.35cm of n7] (n8) {8};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- node[cfglbl, above left] {F} (n7);
+            \draw[cfgedge] (n7) -- (n8);
+            \draw[cfgedge] (n2) -- node[cfglbl, right] {T} (n3);
+            \draw[cfgedge] (n3) -- node[cfglbl, above left] {T} (n4);
+            \draw[cfgedge] (n4) -- (n5);
+            \draw[cfgedge] (n5) -| (n8);
+            \draw[cfgedge] (n3) -- node[cfglbl, above right] {F} (n6);
+            \draw[cfgloop] (n6.east) to[out=25, in=-15] node[cfglbl, right] {loop} (n2.east);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(b) \texttt{AccountService.findAccount()}} ($N{=}8,\; E{=}9,\; CC{=}3$)\\
+        P1: $1{\to}2{\to}7{\to}8$, P2: $1{\to}2{\to}3{\to}4{\to}5{\to}8$,\\
+        P3: $1{\to}2{\to}3{\to}6{\to}2{\to}7{\to}8$ (+ P4 repeat match)
+    \end{minipage}
+    \caption{Control flow graphs for \texttt{Account.transfer()} and \texttt{AccountService.findAccount()}.}
+    \label{fig:cfg-transfer-find}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}[t]{0.44\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.44cm and 0.8cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgnode, below=of n1] (n2) {2};
+            \node[cfgdec, below=of n2] (n3) {3};
+            \node[cfgnode, below left=0.45cm and 0.65cm of n3] (n4) {4};
+            \node[cfgnode, below=of n4] (n5) {5};
+            \node[cfgnode, below right=0.45cm and 0.65cm of n3] (n6) {6};
+            \node[cfgnode, below=of n6] (n7) {7};
+            \node[cfgend, below=2.1cm of n3] (n8) {8};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- (n3);
+            \draw[cfgedge] (n3) -- node[cfglbl, above left] {T} (n4);
+            \draw[cfgedge] (n4) -- (n5);
+            \draw[cfgedge] (n5) |- (n8);
+            \draw[cfgedge] (n3) -- node[cfglbl, above right] {F} (n6);
+            \draw[cfgedge] (n6) -- (n7);
+            \draw[cfgedge] (n7) |- (n8);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(a) Service \& Controller Handlers} ($N{=}8,\; E{=}8,\; CC{=}2$)\\
+        Shared by \texttt{processDeposit}, \texttt{processWithdrawal},\\
+        \texttt{handleDeposit}, \texttt{handleWithdrawal} (P1: T, P2: F)
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.52\textwidth}
+        \centering
+        \begin{tikzpicture}[node distance=0.38cm and 0.68cm]
+            \node[cfgnode] (n1) {1};
+            \node[cfgnode, below=of n1] (n2) {2};
+            \node[cfgdec, below=of n2] (n3) {3};
+            \node[cfgnode, below left=0.42cm and 0.85cm of n3] (n4) {4};
+            \node[cfgnode, below=of n4] (n5) {5};
+            \node[cfgnode, below right=0.42cm and 0.65cm of n3] (n6) {6};
+            \node[cfgnode, below=of n6] (n7) {7};
+            \node[cfgdec, below=of n7] (n8) {8};
+            \node[cfgnode, below left=0.42cm and 0.55cm of n8] (n9) {9};
+            \node[cfgnode, below=of n9] (n10) {10};
+            \node[cfgnode, below right=0.42cm and 0.55cm of n8] (n11) {11};
+            \node[cfgnode, below=of n11] (n12) {12};
+            \node[cfgend, below=4.5cm of n3] (n13) {13};
+
+            \draw[cfgedge] (n1) -- (n2);
+            \draw[cfgedge] (n2) -- (n3);
+            \draw[cfgedge] (n3) -- node[cfglbl, above left] {T} (n4);
+            \draw[cfgedge] (n4) -- (n5);
+            \draw[cfgedge] (n5) |- (n13);
+            \draw[cfgedge] (n3) -- node[cfglbl, above right] {F} (n6);
+            \draw[cfgedge] (n6) -- (n7);
+            \draw[cfgedge] (n7) -- (n8);
+            \draw[cfgedge] (n8) -- node[cfglbl, above left] {T} (n9);
+            \draw[cfgedge] (n9) -- (n10);
+            \draw[cfgedge] (n10) -- (n13);
+            \draw[cfgedge] (n8) -- node[cfglbl, above right] {F} (n11);
+            \draw[cfgedge] (n11) -- (n12);
+            \draw[cfgedge] (n12) |- (n13);
+        \end{tikzpicture}
+        \par\smallskip\scriptsize
+        \textbf{(b) \texttt{ClientController.handleTransfer()}} ($N{=}13,\; E{=}14,\; CC{=}3$)\\
+        P1: ${\to}4{\to}5{\to}13$, P2: ${\to}8{\to}9{\to}10{\to}13$, P3: ${\to}8{\to}11{\to}12{\to}13$
+    \end{minipage}
+    \caption{Control flow graphs for deposit/withdrawal handlers and \texttt{ClientController.handleTransfer()}.}
+    \label{fig:cfg-handlers-transfer}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[node distance=0.42cm and 0.65cm]
+        % Horizontal spine for clean compact layout
+        \node[cfgnode] (n1) {1};
+        \node[cfgdec, right=0.55cm of n1] (n2) {2};
+        \node[cfgnode, right=0.6cm of n2] (n5) {5};
+        \node[cfgdec, right=0.55cm of n5] (n6) {6};
+        \node[cfgnode, right=0.6cm of n6] (n9) {9};
+        \node[cfgdec, right=0.55cm of n9] (n10) {10};
+        \node[cfgnode, right=0.6cm of n10] (n13) {13};
+        \node[cfgdec, right=0.55cm of n13] (n14) {14};
+        \node[cfgnode, right=0.6cm of n14] (n17) {17};
+        \node[cfgnode, right=0.55cm of n17] (n18) {18};
+
+        % True branches dropping down from each decision
+        \node[cfgnode, below=0.58cm of n2] (n3) {3};
+        \node[cfgnode, below=0.42cm of n3] (n4) {4};
+
+        \node[cfgnode, below=0.58cm of n6] (n7) {7};
+        \node[cfgnode, below=0.42cm of n7] (n8) {8};
+
+        \node[cfgnode, below=0.58cm of n10] (n11) {11};
+        \node[cfgnode, below=0.42cm of n11] (n12) {12};
+
+        \node[cfgnode, below=0.58cm of n14] (n15) {15};
+        \node[cfgnode, below=0.42cm of n15] (n16) {16};
+
+        % Exit node centered underneath
+        \node[cfgend, below=0.8cm of n12] (n19) {19};
+
+        % Spine edges
+        \draw[cfgedge] (n1) -- (n2);
+        \draw[cfgedge] (n2) -- node[cfglbl, above] {F} (n5);
+        \draw[cfgedge] (n5) -- (n6);
+        \draw[cfgedge] (n6) -- node[cfglbl, above] {F} (n9);
+        \draw[cfgedge] (n9) -- (n10);
+        \draw[cfgedge] (n10) -- node[cfglbl, above] {F} (n13);
+        \draw[cfgedge] (n13) -- (n14);
+        \draw[cfgedge] (n14) -- node[cfglbl, above] {F} (n17);
+        \draw[cfgedge] (n17) -- (n18);
+
+        % True branch edges
+        \draw[cfgedge] (n2) -- node[cfglbl, left] {T} (n3);
+        \draw[cfgedge] (n3) -- (n4);
+        \draw[cfgedge] (n4) |- (n19);
+
+        \draw[cfgedge] (n6) -- node[cfglbl, left] {T} (n7);
+        \draw[cfgedge] (n7) -- (n8);
+        \draw[cfgedge] (n8) |- ([yshift=2pt]n19.west);
+
+        \draw[cfgedge] (n10) -- node[cfglbl, left] {T} (n11);
+        \draw[cfgedge] (n11) -- (n12);
+        \draw[cfgedge] (n12) -- (n19);
+
+        \draw[cfgedge] (n14) -- node[cfglbl, left] {T} (n15);
+        \draw[cfgedge] (n15) -- (n16);
+        \draw[cfgedge] (n16) |- ([yshift=2pt]n19.east);
+
+        \draw[cfgedge] (n18) |- (n19);
+    \end{tikzpicture}
+    \caption{Control flow graph for \texttt{TransactionProcessor.validateTransactionMetrics()} ($N{=}19,\; E{=}22,\; CC{=}5$). Decisions check \textit{Closed} (2), $\text{amount} \le 0$ (6), \textit{Suspended} $\land\;\text{amount} > 100$ (10), and $\text{creditScore} < 600 \land \text{amount} > 500$ (14).}
+    \label{fig:cfg-tx-processor}
+\end{figure}
+
+\subsubsection{White-Box Test Cases \& Data-Flow Analysis}
+
+Tables~\ref{tab:wb-account} and~\ref{tab:wb-service-tp} list all 39 cases executed in \texttt{WhiteBoxTest.java} (default source balance \$500, target \$200, transfer limit \$1,000, \texttt{TransactionProcessor} balance \$1,000). Table~\ref{tab:wb-defuse} records the Def-Use pairs for \texttt{validateTransactionMetrics()}, exposing the unused \texttt{balance} parameter (\texttt{DEF-04}). Listing~\ref{lst:wb-excerpt} shows the transfer and transaction-metric tests from \texttt{WhiteBoxTest.java}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{White-box test cases for \texttt{Account} (\texttt{A01}--\texttt{A16}; all 16 pass).}
+    \label{tab:wb-account}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X l l@{}}
+        \toprule
+        \textbf{ID} & \textbf{Method} & \textbf{Inputs (State, Balance, Amount)} & \textbf{Expected Output} & \textbf{Path / Condition} \\
+        \midrule
+        A01 & \texttt{deposit}  & \textit{Closed}, \$500, \$100 & \texttt{false}; bal \$500 & P1: closed \\
+        A02 & \texttt{deposit}  & \textit{Verified}, \$500, \$0 & \texttt{false}; bal \$500 & P1: invalid amount \\
+        A03 & \texttt{deposit}  & \textit{Verified}, \$500, \$100 & \texttt{true}; bal \$600 & P2: success \\
+        A04 & \texttt{withdraw} & \textit{Closed}, \$500, \$100 & \texttt{false}; bal \$500 & P1: closed \\
+        A05 & \texttt{withdraw} & \textit{Suspended}, \$500, \$100 & \texttt{false}; bal \$500 & P1: suspended \\
+        A06 & \texttt{withdraw} & \textit{Verified}, \$500, \$0 & \texttt{false}; bal \$500 & P1: invalid amount \\
+        A07 & \texttt{withdraw} & \textit{Verified}, \$500, \$600 & \texttt{false}; bal \$500 & P2: insufficient funds \\
+        A08 & \texttt{withdraw} & \textit{Verified}, \$500, \$100 & \texttt{true}; bal \$400 & P3: success \\
+        A09 & \texttt{transfer} & \textit{Closed} $\to$ \textit{Verified}, \$500, \$100 & \texttt{false}; \$500 / \$200 & P1: closed source \\
+        A10 & \texttt{transfer} & \textit{Suspended} $\to$ \textit{Verified}, \$500, \$100 & \texttt{false}; \$500 / \$200 & P1: suspended source \\
+        A11 & \texttt{transfer} & \textit{Verified} $\to$ \textit{Verified}, \$500, \$0 & \texttt{false}; \$500 / \$200 & P2: invalid amount \\
+        A12 & \texttt{transfer} & \textit{Verified} $\to$ \textit{Verified}, \$1500, \$1100 & \texttt{false}; \$1500 / \$200 & P2: limit exceeded \\
+        A13 & \texttt{transfer} & \textit{Verified} $\to$ \textit{Verified}, \$500, \$600 & \texttt{false}; \$500 / \$200 & P2: insufficient funds \\
+        A14 & \texttt{transfer} & \textit{Verified} $\to$ \texttt{null}, \$500, \$100 & \texttt{false}; \$500 / N/A & P3: null target \\
+        A15 & \texttt{transfer} & \textit{Verified} $\to$ \textit{Closed}, \$500, \$100 & \texttt{false}; \$500 / \$200 & P3: closed target \\
+        A16 & \texttt{transfer} & \textit{Verified} $\to$ \textit{Verified}, \$500, \$100 & \texttt{true}; \$400 / \$300 & P4: success \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption{White-box test cases for \texttt{AccountService}, \texttt{ClientController}, and \texttt{TransactionProcessor} (all 23 pass).}
+    \label{tab:wb-service-tp}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+        \toprule
+        \textbf{ID} & \textbf{Method} & \textbf{Inputs} & \textbf{Expected Result} & \textbf{Path} \\
+        \midrule
+        S01 & \texttt{findAccount}       & Empty list; \texttt{ACC-1001} & \texttt{null} & P1: 0 iters \\
+        S02 & \texttt{findAccount}       & \texttt{[ACC-1001]}; \texttt{ACC-1001} & First account & P2: 1st match \\
+        S03 & \texttt{findAccount}       & \texttt{[ACC-1001, ACC-1002]}; \texttt{ACC-1002} & Second account & P4: loop match \\
+        S04 & \texttt{findAccount}       & \texttt{[ACC-1001, ACC-1002]}; \texttt{ACC-9999} & \texttt{null} & P3: no match \\
+        S05--06 & \texttt{processDeposit}    & \texttt{ACC-9999} vs.\ \texttt{ACC-1001}; \$100 & \texttt{false} (\$500) / \texttt{true} (\$600) & P1 / P2 \\
+        S07--08 & \texttt{processWithdrawal} & \texttt{ACC-9999} vs.\ \texttt{ACC-1001}; \$100 & \texttt{false} (\$500) / \texttt{true} (\$400) & P1 / P2 \\
+        C01--02 & \texttt{handleDeposit}     & \texttt{ACC-1001}; \$100 vs.\ \$0 & Success (\$600) / Fail (\$500) & P1 / P2 \\
+        C03--04 & \texttt{handleWithdrawal}  & \texttt{ACC-1001}; \$100 vs.\ \$0 & Success (\$400) / Fail (\$500) & P1 / P2 \\
+        C05--06 & \texttt{handleTransfer}    & Missing source or missing target; \$100 & Account not found & P1 \\
+        C07 & \texttt{handleTransfer}    & \texttt{ACC-1001} $\to$ \texttt{ACC-1002}; \$100 & Success; \$400 / \$300 & P2 \\
+        C08 & \texttt{handleTransfer}    & \texttt{ACC-1001} $\to$ \texttt{ACC-1002}; \$600 & Fail; \$500 / \$200 & P3 \\
+        T01 & \texttt{validateMetrics}   & \textit{Closed}; \$100; score 650 & \texttt{false} & P1: closed \\
+        T02 & \texttt{validateMetrics}   & \textit{Verified}; \$0; score 650 & \texttt{false} & P2: amount $\le 0$ \\
+        T03 & \texttt{validateMetrics}   & \textit{Suspended}; \$200; score 650 & \texttt{false} & P3: susp $>100$ \\
+        T04 & \texttt{validateMetrics}   & \textit{Suspended}; \$100; score 650 & \texttt{true} & P5: allowed \\
+        T05 & \texttt{validateMetrics}   & \textit{Verified}; \$600; score 550 & \texttt{false} & P4: score $<600$ \\
+        T06 & \texttt{validateMetrics}   & \textit{Verified}; \$500; score 550 & \texttt{true} & P5: allowed \\
+        T07 & \texttt{validateMetrics}   & \textit{Verified}; \$600; score 650 & \texttt{true} & P5: score $\ge 600$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Def-Use pairs for \texttt{TransactionProcessor.validateTransactionMetrics()}.}
+    \label{tab:wb-defuse}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X l@{}}
+        \toprule
+        \textbf{Variable} & \textbf{Def} & \textbf{Predicate Uses (P-Uses)} & \textbf{Tests} \\
+        \midrule
+        \texttt{status}      & Param & \texttt{status.equals("Closed")}, \texttt{status.equals("Suspended")} & T01, T03, T04, T05 \\
+        \texttt{amount}      & Param & \texttt{amount <= 0}, \texttt{amount > 100.0}, \texttt{amount > 500.0} & T02--T07 \\
+        \texttt{creditScore} & Param & \texttt{creditScore < 600} & T05, T06, T07 \\
+        \texttt{balance}     & Param & Unused (\texttt{DEF-04}) & N/A \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{lstlisting}[float=htbp,caption={Basis-path tests for \texttt{TransactionProcessor} from \texttt{WhiteBoxTest.java}.},label={lst:wb-excerpt}]
+@ParameterizedTest(name = "Transaction: {0}, Amount = {1}, Score = {2}")
+@CsvSource({
+        "Closed,    100.0, 650, false",
+        "Verified,    0.0, 650, false",
+        "Suspended, 200.0, 650, false",
+        "Suspended, 100.0, 650, true",
+        "Verified,  600.0, 550, false",
+        "Verified,  500.0, 550, true",
+        "Verified,  600.0, 650, true"
+})
+void testTransactionMetrics(String status, double amount,
+                            int creditScore, boolean expected) {
+    boolean actual = TransactionProcessor.validateTransactionMetrics(
+            amount, 1000.0, status, creditScore);
+    assertEquals(expected, actual);
+}
+\end{lstlisting}
+
+\subsubsection{Standalone JaCoCo Coverage}
+
+Running \verb|.\mvnw.cmd clean test -Dtest=WhiteBoxTest| passes all 39/39 tests. Table~\ref{tab:wb-jacoco} reports the resulting JaCoCo coverage. \texttt{AccountService} and \texttt{ClientController} reach 100\% across every metric; \texttt{TransactionProcessor.validateTransactionMetrics()} reaches 100\% branch coverage (the 3 missed instructions belong only to the implicit default constructor). In \texttt{Account}, all 26 branches across \texttt{deposit()}, \texttt{withdraw()}, and \texttt{transfer()} are covered; the remaining 11 branches belong to \texttt{updateStatus()} and \texttt{setStatus()}, which are covered by the state-based suite.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Standalone JaCoCo coverage from \texttt{WhiteBoxTest} (39/39 passed).}
+    \label{tab:wb-jacoco}
+    \footnotesize
+    \begin{tabular}{@{}l c c c c@{}}
+        \toprule
+        \textbf{Class} & \textbf{Instructions} & \textbf{Branches} & \textbf{Lines} & \textbf{Methods} \\
+        \midrule
+        \texttt{banking.Account}              & 119 / 163 (73.0\%) & 26 / 37 (70.3\%)  & 27 / 36 (75.0\%)  & 7 / 9 (77.8\%) \\
+        \texttt{banking.AccountService}       & 59 / 59 (100.0\%)  & 8 / 8 (100.0\%)   & 15 / 15 (100.0\%) & 5 / 5 (100.0\%) \\
+        \texttt{banking.ClientController}     & 64 / 64 (100.0\%)  & 10 / 10 (100.0\%) & 20 / 20 (100.0\%) & 4 / 4 (100.0\%) \\
+        \texttt{banking.TransactionProcessor} & 33 / 36 (91.7\%)   & 12 / 12 (100.0\%) & 9 / 10 (90.0\%)   & 1 / 2 (50.0\%) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
