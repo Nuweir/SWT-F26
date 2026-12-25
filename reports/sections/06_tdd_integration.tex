@@ -1,6 +1,193 @@
 \section{TDD Implementation \& Integration Testing}
+
 \subsection{TDD: Client Credit Score Check}
-\textit{TODO.}
+
+The new credit score feature evaluates high-value transactions before approval using three inputs: \texttt{creditScore} (\texttt{int}), \texttt{amount} (\texttt{double}), and \texttt{accountStatus} (\texttt{String}). It enforces three guard rules in strict order:
+\begin{itemize}
+    \item Account state check: if \texttt{accountStatus} is \textit{Closed} or \textit{Suspended}, reject immediately regardless of credit score.
+    \item Score range check: valid scores satisfy $300 \le \texttt{creditScore} \le 850$; any score outside that range throws \texttt{IllegalArgumentException} with the exact message \texttt{"Invalid credit score. Score must be between 300 and 850."}.
+    \item Threshold and score check: for \textit{Verified} accounts, amounts $\le \$500.00$ pass for any valid score. Amounts $> \$500.00$ require $\texttt{creditScore} \ge 600$; lower scores return \texttt{approved = false} with \texttt{"Transaction denied: Credit score below 600 threshold for high-value requests."}.
+\end{itemize}
+
+\subsubsection{Red $\rightarrow$ Green Workflow \& Test Matrix}
+
+Development followed a Red-to-Green cycle (Table~\ref{tab:tdd-workflow}). Writing \texttt{CreditScoreCheckerTest} first locked down the exception wording, guard order, and boundary cases (Table~\ref{tab:tdd-matrix}) before implementing \texttt{CreditScoreChecker}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{TDD workflow commits for \texttt{CreditScoreChecker}.}
+    \label{tab:tdd-workflow}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Phase} & \textbf{Commit} & \textbf{Action Performed} \\
+        \midrule
+        Red         & \texttt{dee4646} / \texttt{15bb6fb} & Wrote \texttt{CreditScoreCheckerTest.java} covering state rejection, range exceptions, threshold denial, and valid approvals before any implementation existed. \\
+        Green       & \texttt{a8f251c} / \texttt{47c15bd} & Implemented \texttt{CreditScoreChecker.java} with the \texttt{Result(boolean approved, String message)} record so all unit tests pass. \\
+        Integration & \texttt{15944ae}                    & Verified \texttt{CreditScoreChecker} alongside \texttt{ClientController.handleTransfer()} in \texttt{ClientControllerIntegrationTest} (\texttt{INT-07}). \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption{TDD test cases executed in \texttt{CreditScoreCheckerTest} (all 4 test methods / 7 scenarios pass).}
+    \label{tab:tdd-matrix}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}c c l >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Score} & \textbf{Amount} & \textbf{Status} & \textbf{Expected Outcome and Message} \\
+        \midrule
+        800 & \$100   & \textit{Suspended} & Rejected (\texttt{approved = false}) \\
+        800 & \$100   & \textit{Closed}    & Rejected (\texttt{approved = false}) \\
+        299 & \$100   & \textit{Verified}  & \texttt{IllegalArgumentException}: ``Invalid credit score. Score must be between 300 and 850.'' \\
+        851 & \$100   & \textit{Verified}  & \texttt{IllegalArgumentException}: ``Invalid credit score. Score must be between 300 and 850.'' \\
+        599 & \$501   & \textit{Verified}  & Rejected: ``Transaction denied: Credit score below 600 threshold for high-value requests.'' \\
+        300 & \$500   & \textit{Verified}  & Approved (\texttt{approved = true}) \\
+        600 & \$1,000 & \textit{Verified}  & Approved (\texttt{approved = true}) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{TDD Test Suite \& Implementation Listings}
+
+Listings~\ref{lst:tdd-test} and~\ref{lst:tdd-impl} show the JUnit 5 test class and the resulting production implementation. Under \verb|.\mvnw.cmd clean test -Dtest=CreditScoreCheckerTest|, all 4/4 tests pass and JaCoCo reports 100\% coverage on \texttt{CreditScoreChecker} (48/48 instructions, 12/12 branches, 8/8 lines, 2/2 methods) and \texttt{CreditScoreChecker.Result} (9/9 instructions, 1/1 line, 1/1 method).
+
+\begin{lstlisting}[float=htbp,caption={TDD unit tests in \texttt{src/test/java/banking/CreditScoreCheckerTest.java}.},label={lst:tdd-test}]
+package banking;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CreditScoreCheckerTest {
+
+    private final CreditScoreChecker checker = new CreditScoreChecker();
+
+    @Test
+    void AccountStateCheck() {
+        assertFalse(checker.evaluate(800, 100, "Suspended").approved());
+        assertFalse(checker.evaluate(800, 100, "Closed").approved());
+    }
+
+    @Test
+    void CreditScoreRangeValidation() {
+        var low = assertThrows(
+                IllegalArgumentException.class,
+                () -> checker.evaluate(299, 100, "Verified")
+        );
+        var high = assertThrows(
+                IllegalArgumentException.class,
+                () -> checker.evaluate(851, 100, "Verified")
+        );
+        assertEquals("Invalid credit score. Score must be between 300 and 850.",
+                low.getMessage());
+        assertEquals("Invalid credit score. Score must be between 300 and 850.",
+                high.getMessage());
+    }
+
+    @Test
+    void ThresholdAndScoreEvaluation() {
+        var result = checker.evaluate(599, 501, "Verified");
+        assertFalse(result.approved());
+        assertEquals(
+                "Transaction denied: Credit score below 600 threshold for high-value requests.",
+                result.message()
+        );
+    }
+
+    @Test
+    void ApprovedTransactions() {
+        assertTrue(checker.evaluate(300, 500, "Verified").approved());
+        assertTrue(checker.evaluate(600, 1000, "Verified").approved());
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[float=htbp,caption={Production implementation in \texttt{src/main/java/banking/CreditScoreChecker.java}.},label={lst:tdd-impl}]
+package banking;
+
+public class CreditScoreChecker {
+
+    public record Result(boolean approved, String message) {}
+
+    public Result evaluate(int creditScore, double amount, String accountStatus) {
+        if (accountStatus.equals("Closed") || accountStatus.equals("Suspended"))
+            return new Result(false,
+                    "Transaction rejected: Account Status is " + accountStatus);
+        if (creditScore < 300 || creditScore > 850)
+            throw new IllegalArgumentException(
+                    "Invalid credit score. Score must be between 300 and 850.");
+        if (amount > 500.0 && creditScore < 600)
+            return new Result(false,
+                    "Transaction denied: Credit score below 600 threshold for high-value requests.");
+        return new Result(true, "Approved");
+    }
+}
+\end{lstlisting}
 
 \subsection{Integration Testing}
-\textit{TODO.}
+
+\texttt{ClientControllerIntegrationTest} checks the interaction across \texttt{ClientController}, \texttt{AccountService}, \texttt{Account}, and \texttt{CreditScoreChecker} using two styles: Mockito mocks isolating \texttt{ClientController} from \texttt{AccountService} (\texttt{INT-01}, \texttt{INT-02}), and real object graphs exercising full multi-layer transactions (\texttt{INT-03}--\texttt{INT-07}). Table~\ref{tab:integration-tests} summarizes all nine cases, and Listing~\ref{lst:int-excerpt} shows representative mocked and real transfer tests.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Integration test cases in \texttt{ClientControllerIntegrationTest} (9/9 passed).}
+    \label{tab:integration-tests}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{@{}l l c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+        \toprule
+        \textbf{ID} & \textbf{Flow} & \textbf{Mode} & \textbf{Input} & \textbf{Verified Outcome} & \textbf{Status} \\
+        \midrule
+        INT-01  & Controller $\to$ Service & Mockito & \texttt{handleDeposit("ACC-1001", 200)} & \texttt{"Deposit successful"} + \texttt{verify()} & Pass \\
+        INT-01b & Controller $\to$ Service & Mockito & \texttt{handleDeposit("ACC-1001", -50)} & Deposit failed message + \texttt{verify()} & Pass \\
+        INT-02  & Controller $\to$ Service & Mockito & \texttt{handleWithdrawal("ACC-1001", 9999)} & Withdrawal failed message + \texttt{verify()} & Pass \\
+        INT-02b & Controller $\to$ Service & Mockito & \texttt{handleWithdrawal("ACC-1001", 100)} & \texttt{"Withdrawal successful"} + \texttt{verify()} & Pass \\
+        INT-03  & Ctrl $\to$ Svc $\to$ Acct & Real & Transfer \$500 (src 1500, dst 200) & \texttt{"Transfer successful"}; src 1000, dst 700 & Pass \\
+        INT-04  & Ctrl $\to$ Svc $\to$ Acct & Real & Transfer \$1500 (limit \$1000) & Transfer failed; balances 2000 / 200 unchanged & Pass \\
+        INT-05  & Missing target & Real & Transfer \$100 to \texttt{ACC-9999} & \texttt{"Transfer failed: Account not found"} & Pass \\
+        INT-06  & Lifecycle + tx & Real & Deposit 200, withdraw 150, \texttt{Violation}, withdraw 50 & Balance 500 $\to$ 350; post-violation withdraw blocked & Pass \\
+        INT-07  & Credit gate + Ctrl & Real & Score 580 vs.\ 720 for \$600 transfer; score 900 & 580 denied, 720 transferred (900/700), 900 throws IAE & Pass \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{lstlisting}[float=htbp,caption={Representative Mockito and real-stack tests from \texttt{ClientControllerIntegrationTest.java}.},label={lst:int-excerpt}]
+// -------------------------------------------------------------------------
+// Mocked Controller-Service Flows (INT-01, INT-02)
+// -------------------------------------------------------------------------
+
+@Test
+void mockedDepositReturnsSuccessMessage() {
+    when(mockAccountService.processDeposit("ACC-1001", 200.0)).thenReturn(true);
+    ClientController controller = new ClientController(mockAccountService);
+
+    String response = controller.handleDeposit("ACC-1001", 200.0);
+
+    assertEquals("Deposit successful", response);
+    verify(mockAccountService).processDeposit("ACC-1001", 200.0);
+}
+
+// -------------------------------------------------------------------------
+// Real Controller-Service-Account Flows (INT-03 to INT-05)
+// -------------------------------------------------------------------------
+
+@Test
+void realTransferUpdatesBothAccountBalances() {
+    AccountService service = new AccountService();
+    Account source = new Account("ACC-1001", 1500.0, "Verified");
+    Account target = new Account("ACC-1002", 200.0, "Verified");
+    service.addAccount(source);
+    service.addAccount(target);
+    ClientController controller = new ClientController(service);
+
+    String response = controller.handleTransfer("ACC-1001", "ACC-1002", 500.0);
+
+    assertEquals("Transfer successful", response);
+    assertEquals(1000.0, source.getBalance(), DELTA);
+    assertEquals(700.0, target.getBalance(), DELTA);
+}
+\end{lstlisting}
+
+Running \verb|.\mvnw.cmd clean test -Dtest=ClientControllerIntegrationTest| passed all 9/9 tests, reaching 100.0\% instruction and line coverage on \texttt{ClientController} (64/64 instructions, 9/10 branches, 20/20 lines), 93.2\% instructions on \texttt{AccountService} (55/59), 79.1\% instructions on \texttt{Account} (129/163), and 85.4\% instructions on \texttt{CreditScoreChecker} (41/48).
